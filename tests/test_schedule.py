@@ -173,3 +173,16 @@ def test_unavailable_follow_on_screens_are_skipped(parked):
     screens_shown = [decide(parked.snapshot(), shown, state, action="timer", now=NOON, battery_v=4.0,
                             config=ScheduleConfig())["screen"] for _ in range(2)]
     assert screens_shown == ["severe_weather", "severe_weather"]
+
+
+def test_follow_on_screens_can_be_turned_off(parked):
+    noop = lambda *a, **k: {}  # noqa: E731
+    shown = {
+        "home": Screen(noop), "radar": Screen(noop),
+        "severe_weather": Screen(noop, rotate=False, alert=True, follow=("radar",)),
+    }
+    state = DisplayState()
+    config = ScheduleConfig(alert_follow=False)
+    screens_shown = [decide(parked.snapshot(), shown, state, action="timer", now=NOON, battery_v=4.0,
+                            config=config)["screen"] for _ in range(2)]
+    assert screens_shown == ["severe_weather", "severe_weather"]

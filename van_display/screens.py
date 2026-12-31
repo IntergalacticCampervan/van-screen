@@ -22,7 +22,7 @@ SCREENS: dict[str, Screen] = {
     "weather": Screen(weather_screen, available=_source_enabled("weather")),
     "radar": Screen(radar_screen, available=_source_enabled("radar"), needs=("radar_image",)),
     "starlink": Screen(starlink_screen, available=_source_enabled("starlink")),
-    "mesh": Screen(mesh_screen, available=_source_enabled("mesh")),
+    "mesh": Screen(mesh_screen, available=_source_enabled("mesh"), title="Meshtastic"),
     # Alerts: only available while active, and then they take over.
     "low_battery": Screen(low_battery_screen, rotate=False, alert=True, available=_alert_active("low_battery")),
     "severe_weather": Screen(severe_weather_screen, rotate=False, alert=True, available=_alert_active("severe_weather"),

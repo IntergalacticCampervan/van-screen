@@ -309,6 +309,7 @@ class Screen:
     # An alert's follow-on screens: timed wakes step through the alert and these in turn
     # (e.g. severe weather, then the radar, then the forecast), so they stay fresh.
     follow: tuple[str, ...] = ()
+    title: str = ""  # for the settings page; default: the name, capitalised
 
 
 def __getattr__(name: str) -> Any:

@@ -66,6 +66,23 @@ To render every scenario to `var/preview/` without running the server:
 .venv/bin/python -m pytest
 ```
 
+## The settings page
+
+Open `http://192.168.1.87:8090/` on a phone on the van's Wi-Fi (add it to the home screen
+for an app-like icon). It shows:
+- what the display is showing, when it last checked in, its battery, and when it next wakes;
+- every screen as it looks now. **Show next** puts one on the display at its next wake
+  (once; the Pi can't wake it sooner). Arrows set the button and rotation order, and the
+  switch takes a screen out of timed rotation (buttons still reach it);
+- wake intervals, when night starts, the low battery threshold, whether a severe weather
+  warning takes turns with Radar and Weather, and the Meshtastic node;
+- each data source's health.
+
+Changes take effect at once, without a restart, and are saved in `var/settings.json`,
+where they override the same settings in `.env`. **Reset** clears them. Keys and
+passwords are never shown or changed here. There's no login: anyone on the van's Wi-Fi
+can use it. It isn't reachable through the livestream tunnel, which only carries the camera.
+
 ## Settings
 
 Everything goes in `.env` (copy it from `.env.example`). `.env` holds the Victron keys, so
@@ -313,6 +330,7 @@ van_display/
   radar.py            RainViewer radar -> 1-bit overlay (+ radar_view.py; data/coast.json)
   alerts.py           when the alert screens are active (+ alert_view.py)
   mesh_view.py        Meshtastic screen fields
+  runtime.py          settings changed from the settings page (web/settings.html)
   screens.py          every screen, in button order
   sun.py              sunrise and sunset, computed locally
   schedule.py         which screen the display shows next, and how long it sleeps

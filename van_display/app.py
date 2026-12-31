@@ -8,6 +8,10 @@ GET /screen/<name>.png?depth=1   the same image, 1-bit (thresholded), for the E1
 GET /screen/<name>.html      live HTML of a screen, for designers to preview in a browser
 GET /api/view/<name>         the fields a screen's template receives
 GET /healthz                 liveness, plus renderer status
+GET /                        the settings page (phone-friendly): screens, wake times, rotation
+GET/POST /api/settings       settings the page can change (saved in var/settings.json)
+DELETE /api/settings         back to the .env values
+POST /api/display/next       {"screen": name} shown at the display's next timed wake, once
 """
 from __future__ import annotations
 
@@ -21,7 +25,7 @@ from typing import Optional
 from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, HTTPException, Request, Response
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 
 from .collectors.base import supervise
 from .config import Settings
@@ -31,6 +35,7 @@ from .mapdata import RoadCache
 from .radar import RadarCache
 from .outlook import outlook
 from .render.renderer import Renderer, render_html
+from . import runtime
 from .schedule import DisplayState, ScheduleConfig, decide
 from .state import StateStore
 from .track import TrackStore
@@ -128,10 +133,7 @@ def collector_tasks(store: StateStore, settings: Settings, track: Optional[Track
 
         start("starlink", lambda: run_starlink(store, settings.starlink_target, settings.starlink_poll_s), ["starlink"])
     if settings.mesh_target:
-        from .collectors.mesh import run_mesh
-
-        mesh_cache = var / "mesh.json"
-        start("mesh", lambda: run_mesh(store, settings.mesh_target, mesh_cache), ["mesh"])
+        tasks.append(mesh_task(store, settings))
     if settings.warnings_enabled:
         from .collectors.warnings import run_warnings
 
@@ -152,8 +154,41 @@ def collector_tasks(store: StateStore, settings: Settings, track: Optional[Track
     return tasks
 
 
+def mesh_task(store: StateStore, settings: Settings) -> asyncio.Task:
+    from .collectors.mesh import run_mesh
+
+    cache = Path(settings.output_dir).parent / "mesh.json"
+    target = settings.mesh_target
+    return asyncio.create_task(supervise("mesh", lambda: run_mesh(store, target, cache), store, ["mesh"]), name="mesh")
+
+
+# Settings the page changes that aren't Settings fields: they live in ScheduleConfig only.
+SCHEDULE_ONLY = {"screen_order", "rotation_off", "alert_follow"}
+# Settings field -> ScheduleConfig field
+SCHEDULE_FIELDS = {
+    "refresh_alert_s": "alert_s", "refresh_driving_s": "driving_s", "refresh_day_s": "day_s",
+    "refresh_night_s": "night_s", "refresh_night_from_hour": "night_from_hour", "low_battery_soc": "low_battery_soc",
+}
+
+
+def _same_site(request: Request, json_body: bool = True) -> None:
+    """Changes come from the settings page only: JSON (a plain cross-site form can't send
+    it without a CORS preflight, which is never allowed) from this host."""
+    if json_body and not request.headers.get("content-type", "").startswith("application/json"):
+        raise HTTPException(415, "send JSON")
+    origin = request.headers.get("origin")
+    if origin and origin.split("://", 1)[-1] != request.headers.get("host"):
+        raise HTTPException(403, "changes must come from the settings page")
+
+
 def create_app(settings: Optional[Settings] = None, *, start_background: bool = True) -> FastAPI:
     settings = settings or Settings()
+    settings_path = Path(settings.output_dir).parent / "settings.json"
+    base = settings.model_copy()  # the .env values, for "reset"
+    overrides = runtime.load(settings_path)
+    for key, value in overrides.items():
+        if key not in SCHEDULE_ONLY:
+            setattr(settings, key, value)
     store = build_store(settings)
     track = build_track(settings)
     tz = ZoneInfo(settings.timezone) if settings.timezone else None
@@ -173,9 +208,9 @@ def create_app(settings: Optional[Settings] = None, *, start_background: bool = 
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        tasks: list[asyncio.Task] = []
+        tasks = background
         if start_background:
-            tasks = collector_tasks(store, settings, track, roads, radar)
+            tasks += collector_tasks(store, settings, track, roads, radar)
             if settings.render:
                 tasks.append(asyncio.create_task(renderer.run(), name="renderer"))
             else:
@@ -185,6 +220,7 @@ def create_app(settings: Optional[Settings] = None, *, start_background: bool = 
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
 
+    background: list[asyncio.Task] = []
     display_state = DisplayState()
     schedule_config = ScheduleConfig(
         alert_s=settings.refresh_alert_s, driving_s=settings.refresh_driving_s,
@@ -192,6 +228,44 @@ def create_app(settings: Optional[Settings] = None, *, start_background: bool = 
         engine_running_v=settings.engine_running_v, low_battery_soc=settings.low_battery_soc,
         night_from_hour=settings.refresh_night_from_hour,
     )
+
+    def apply(values: dict) -> None:
+        """Make settings take effect now, without a restart."""
+        mesh_before = settings.mesh_target
+        for key, value in values.items():
+            if key == "screen_order":
+                schedule_config.order = tuple(value)
+            elif key == "rotation_off":
+                schedule_config.rotation_off = frozenset(value)
+            elif key == "alert_follow":
+                schedule_config.alert_follow = value
+            else:
+                setattr(settings, key, value)
+                if key in SCHEDULE_FIELDS:
+                    setattr(schedule_config, SCHEDULE_FIELDS[key], value)
+        alerts.low_soc_pct = settings.low_battery_soc
+        if settings.mesh_target != mesh_before and settings.mode == "live":
+            for task in [t for t in background if t.get_name() == "mesh"]:
+                task.cancel()
+                background.remove(task)
+            store.sources["mesh"].enabled = bool(settings.mesh_target)
+            if settings.mesh_target and start_background:
+                background.append(mesh_task(store, settings))
+            log.info("Meshtastic target changed to %r", settings.mesh_target or "(off)")
+
+    apply({k: v for k, v in overrides.items() if k in SCHEDULE_ONLY})
+
+    def ordered_screens() -> list[str]:
+        names = list(renderer.screens)
+        rank = {n: i for i, n in enumerate(schedule_config.order)}
+        return sorted(names, key=lambda n: (rank.get(n, len(rank)), names.index(n)))
+
+    def current_values() -> dict:
+        values = {key: getattr(settings, key) for key in runtime.FIELDS if key not in SCHEDULE_ONLY}
+        values["screen_order"] = ordered_screens()
+        values["rotation_off"] = sorted(schedule_config.rotation_off)
+        values["alert_follow"] = schedule_config.alert_follow
+        return values
 
     app = FastAPI(title="van-display", lifespan=lifespan)
     app.state.store, app.state.renderer, app.state.settings = store, renderer, settings
@@ -219,15 +293,18 @@ def create_app(settings: Optional[Settings] = None, *, start_background: bool = 
         return render_html(name, renderer.fields(name), renderer.env)
 
     @app.get("/screen/{name}.png")
-    def screen_png(request: Request, name: str, depth: int = 2, battery: Optional[float] = None) -> Response:
+    def screen_png(request: Request, name: str, depth: int = 2, battery: Optional[float] = None,
+                   preview: bool = False) -> Response:
         known(name)
         frame = renderer.frames.get(name)
         # One line per fetch, so we can see the display checking in (and its battery).
-        log.info(
-            "screen %s (depth %d) fetched by %s%s",
-            name, depth, request.client.host if request.client else "?",
-            f", display battery {battery:.2f} V" if battery is not None else "",
-        )
+        # The settings page's thumbnails (preview=1) aren't logged.
+        if not preview:
+            log.info(
+                "screen %s (depth %d) fetched by %s%s",
+                name, depth, request.client.host if request.client else "?",
+                f", display battery {battery:.2f} V" if battery is not None else "",
+            )
         if frame is None:
             raise HTTPException(503, "first render not finished yet", headers={"Retry-After": "15"})
         return Response(
@@ -251,6 +328,88 @@ def create_app(settings: Optional[Settings] = None, *, start_background: bool = 
             f", display battery {battery:.2f} V" if battery is not None else "",
         )
         return decision
+
+    def settings_payload() -> dict:
+        snapshot = store.snapshot()
+        values = current_values()
+        screens_info = []
+        for name in values["screen_order"]:
+            screen = renderer.screens[name]
+            frame = renderer.frames.get(name)
+            screens_info.append({
+                "name": name, "title": screen.title or name.replace("_", " ").capitalize(),
+                "alert": screen.alert, "available": bool(screen.available(snapshot)),
+                "rotates": screen.rotate and name != "home" and not screen.alert,
+                "rendered_at": frame.rendered_at if frame else None,
+            })
+        seen = display_state.last_seen
+        next_wake = seen.timestamp() + display_state.last_sleep_s if seen and display_state.last_sleep_s else None
+        return {
+            "values": values,
+            "limits": {k: {"min": f.low, "max": f.high} for k, f in runtime.FIELDS.items() if f.kind is int},
+            "screens": screens_info,
+            "display": {
+                "current": display_state.current if seen else None,
+                "last_seen": seen.timestamp() if seen else None,
+                "next_wake": next_wake,
+                "battery_v": display_state.last_battery_v,
+                "pinned": display_state.pinned,
+            },
+            "sources": {name: {"status": src["status"], "age_s": src.get("age_s")}
+                        for name, src in snapshot["sources"].items()},
+            "mode": settings.mode,
+        }
+
+    @app.get("/", include_in_schema=False)
+    @app.get("/settings", include_in_schema=False)
+    def settings_page() -> FileResponse:
+        return FileResponse(Path(__file__).parent / "web" / "settings.html", headers={"Cache-Control": "no-cache"})
+
+    @app.get("/api/settings")
+    def get_settings() -> dict:
+        return settings_payload()
+
+    @app.post("/api/settings")
+    async def post_settings(request: Request) -> dict:
+        _same_site(request)
+        try:
+            changes = await request.json()
+        except ValueError:
+            raise HTTPException(400, "not JSON") from None
+        if not isinstance(changes, dict):
+            raise HTTPException(400, "send an object of settings")
+        from .collectors.mesh import parse_target
+
+        try:
+            clean = runtime.validate(changes, list(renderer.screens), parse_target)
+        except runtime.SettingsError as error:
+            raise HTTPException(400, str(error)) from None
+        runtime.save(settings_path, {**runtime.load(settings_path), **clean})
+        apply(clean)
+        log.info("settings changed: %s", ", ".join(f"{k}={v!r}" for k, v in clean.items()))
+        return settings_payload()
+
+    @app.delete("/api/settings")
+    def reset_settings(request: Request) -> dict:
+        _same_site(request, json_body=False)
+        settings_path.unlink(missing_ok=True)
+        apply({**{k: getattr(base, k) for k in runtime.FIELDS if k not in SCHEDULE_ONLY},
+               "screen_order": [], "rotation_off": [], "alert_follow": True})
+        log.info("settings reset to the .env values")
+        return settings_payload()
+
+    @app.post("/api/display/next")
+    async def show_next(request: Request) -> dict:
+        _same_site(request)
+        try:
+            body = await request.json()
+        except ValueError:
+            raise HTTPException(400, "not JSON") from None
+        name = body.get("screen") if isinstance(body, dict) else None
+        if name is not None:
+            known(name)
+        display_state.pinned = name
+        return settings_payload()
 
     @app.get("/healthz")
     def healthz() -> dict:

@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111">
+<title>Van display</title>
+<style>
+:root {
+  --bg: #f4f3ef; --card: #fff; --ink: #111; --muted: #666; --line: #ddd; --accent: #111;
+  --warn: #b3261e; --ok: #1e6b35; --radius: 14px;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #111; --card: #1c1c1c; --ink: #eee; --muted: #999; --line: #333; --accent: #eee;
+          --warn: #ff8a80; --ok: #7fd18b; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+       font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { position: sticky; top: 0; z-index: 2; background: var(--ink); color: var(--bg);
+         padding: calc(12px + env(safe-area-inset-top)) 16px 12px; display: flex; align-items: baseline; gap: 10px; }
+header h1 { font-size: 18px; margin: 0; letter-spacing: .04em; text-transform: uppercase; }
+header .mode { font-size: 12px; border: 1px solid currentColor; padding: 1px 6px; border-radius: 4px; }
+header .mode:empty { display: none; }
+main { max-width: 720px; margin: 0 auto; padding: 12px 12px 80px; }
+section { background: var(--card); border-radius: var(--radius); padding: 14px 16px; margin: 12px 0;
+          border: 1px solid var(--line); }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 10px; }
+.big { font-size: 22px; font-weight: 650; }
+.muted { color: var(--muted); font-size: 14px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+       padding: 10px 0; border-top: 1px solid var(--line); }
+.row:first-of-type { border-top: 0; }
+.row label { flex: 1; }
+.row label.switch { flex: none; }
+.row small { display: block; color: var(--muted); font-size: 13px; }
+input[type=number], select, input[type=text] {
+  font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 10px; }
+input[type=number] { width: 84px; text-align: right; }
+input[type=text] { width: 100%; }
+.unit { color: var(--muted); font-size: 14px; margin-left: 4px; }
+button { font: inherit; border-radius: 999px; border: 1px solid var(--accent); background: none; color: var(--ink);
+         padding: 7px 14px; cursor: pointer; }
+button.primary { background: var(--accent); color: var(--bg); }
+button:disabled { opacity: .4; cursor: default; }
+button.icon { padding: 4px 10px; border-color: var(--line); }
+/* switch */
+.switch { position: relative; width: 50px; height: 30px; flex: none; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.switch span { position: absolute; inset: 0; background: var(--line); border-radius: 999px; transition: .15s; }
+.switch span::before { content: ""; position: absolute; width: 24px; height: 24px; left: 3px; top: 3px;
+                       background: #fff; border-radius: 50%; transition: .15s; box-shadow: 0 1px 2px #0004; }
+.switch input:checked + span { background: var(--accent); }
+.switch input:checked + span::before { transform: translateX(20px); background: var(--bg); }
+.switch input:disabled + span { opacity: .4; }
+/* screens */
+.screens { display: grid; gap: 12px; }
+.screen { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.screen.current { outline: 3px solid var(--accent); }
+.screen img, .screen .noimg { display: block; width: 100%; aspect-ratio: 800 / 480; background: #fff;
+  object-fit: contain; image-rendering: pixelated; border-bottom: 1px solid var(--line); }
+.screen .noimg { display: grid; place-items: center; color: #888; font-size: 14px; }
+.screen .bar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; flex-wrap: wrap; }
+.screen .name { font-weight: 650; flex: 1; min-width: 120px; }
+.badge { font-size: 12px; padding: 1px 7px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); }
+.badge.now { border-color: var(--accent); color: var(--ink); }
+.badge.alert { border-color: var(--warn); color: var(--warn); }
+.screen .rot { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.sources { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 14px; font-size: 14px; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: var(--muted); }
+.dot.ok { background: var(--ok); } .dot.stale { background: var(--warn); }
+.pin { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--bg);
+       display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pin[hidden] { display: none; }
+#toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+         background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 15px;
+         opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; }
+#toast.show { opacity: 1; }
+#toast.error { background: var(--warn); color: #fff; }
+.footer { text-align: center; margin-top: 20px; }
+@media (min-width: 640px) { .screens { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<header><h1>Van display</h1><span class="mode" id="mode"></span></header>
+<main>
+  <section>
+    <h2>Display</h2>
+    <div class="big" id="d-current">Not checked in yet</div>
+    <div class="muted" id="d-detail">The display hasn't called in since the service started.</div>
+    <div class="pin" id="pin" hidden>
+      <span id="pin-text"></span>
+      <button class="icon" id="pin-cancel">Cancel</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Screens</h2>
+    <p class="muted" style="margin:0 0 12px">Tap <b>Show next</b> to have the display show a screen at its
+      next wake (it can't be woken sooner). Arrows set the button and rotation order.</p>
+    <div class="screens" id="screens"></div>
+  </section>
+
+  <section>
+    <h2>Wakes every</h2>
+    <div class="row"><label for="refresh_alert_s">Alert showing<small>Low battery, severe weather</small></label>
+      <span><input type="number" id="refresh_alert_s" data-minutes inputmode="numeric"><span class="unit">min</span></span></div>
+    <div class="row"><label for="refresh_driving_s">Driving<small>Also when the battery is near the alert</small></label>
+      <span><input type="number" id="refresh_driving_s" data-minutes inputmode="numeric"><span class="unit">min</span></span></div>
+    <div class="row"><label for="refresh_day_s">Daytime</label>
+      <span><input type="number" id="refresh_day_s" data-minutes inputmode="numeric"><span class="unit">min</span></span></div>
+    <div class="row"><label for="refresh_night_s">Night</label>
+      <span><input type="number" id="refresh_night_s" data-minutes inputmode="numeric"><span class="unit">min</span></span></div>
+    <div class="row"><label for="refresh_night_from_hour">Night starts<small>Until sunrise</small></label>
+      <select id="refresh_night_from_hour"></select></div>
+    <p class="muted" style="margin:8px 0 0">Shorter wakes drain the display's battery faster. When its battery is low,
+      the display sleeps twice as long (an hour at most).</p>
+  </section>
+
+  <section>
+    <h2>Alerts</h2>
+    <div class="row"><label for="low_battery_soc">Low battery alert at<small>House battery charge, when not charging. AGM: 50%</small></label>
+      <span><input type="number" id="low_battery_soc" inputmode="numeric"><span class="unit">%</span></span></div>
+    <div class="row"><label for="alert_follow">After a severe weather warning<small>Take turns with Radar and Weather</small></label>
+      <label class="switch"><input type="checkbox" id="alert_follow"><span></span></label></div>
+  </section>
+
+  <section>
+    <h2>Meshtastic</h2>
+    <div class="row" style="display:block">
+      <label for="mesh_target">Node<small>On Wi-Fi: <code>tcp:192.168.1.x</code>. On USB:
+        <code>serial:/dev/serial/by-id/…</code>. Empty: off.</small></label>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <input type="text" id="mesh_target" placeholder="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <button class="primary" id="mesh_save">Save</button>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Data</h2>
+    <div class="sources" id="sources"></div>
+  </section>
+
+  <div class="footer"><button id="reset">Reset to the .env settings</button></div>
+</main>
+<div id="toast"></div>
+
+<script>
+"use strict";
+let state = null;
+const $ = (id) => document.getElementById(id);
+const NAMES = { shunt: "Battery", mppt: "Solar", gps: "GPS", stream: "Livestream", starlink: "Starlink",
+  weather: "Forecast", radar: "Radar", warnings: "Warnings", mesh: "Meshtastic" };
+
+function toast(text, error = false) {
+  const t = $("toast");
+  t.textContent = text; t.className = "show" + (error ? " error" : "");
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => (t.className = ""), error ? 4000 : 1600);
+}
+
+async function call(method, url, body) {
+  const options = { method, headers: {} };
+  if (body !== undefined) { options.headers["Content-Type"] = "application/json"; options.body = JSON.stringify(body); }
+  const response = await fetch(url, options);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.detail || `Error ${response.status}`);
+  return data;
+}
+
+async function save(changes, message = "Saved") {
+  try { state = await call("POST", "/api/settings", changes); render(); toast(message); }
+  catch (e) { toast(e.message, true); render(); }
+}
+
+const clock = (t) => new Date(t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+function ago(seconds) {
+  if (seconds < 90) return "just now";
+  if (seconds < 5400) return `${Math.round(seconds / 60)} min ago`;
+  return `${Math.round(seconds / 3600)} h ago`;
+}
+const titleOf = (name) => (state.screens.find((s) => s.name === name) || { title: name }).title;
+
+function renderDisplay() {
+  const d = state.display, now = Date.now() / 1000;
+  if (d.last_seen) {
+    $("d-current").textContent = `Showing ${titleOf(d.current)}`;
+    let detail = `Checked in ${ago(now - d.last_seen)} (${clock(d.last_seen)})`;
+    if (d.next_wake) detail += d.next_wake > now
+      ? ` · next wake ${clock(d.next_wake)}, in ${Math.max(1, Math.round((d.next_wake - now) / 60))} min`
+      : ` · next wake due now`;
+    if (d.battery_v) detail += ` · battery ${d.battery_v.toFixed(2)} V`;
+    $("d-detail").textContent = detail;
+  }
+  $("pin").hidden = !d.pinned;
+  if (d.pinned) $("pin-text").textContent = `${titleOf(d.pinned)} will show at the next wake`;
+}
+
+function renderScreens() {
+  const box = $("screens"), order = state.values.screen_order, off = new Set(state.values.rotation_off);
+  box.replaceChildren();
+  state.screens.forEach((s, i) => {
+    const card = document.createElement("div");
+    card.className = "screen" + (s.name === state.display.current && state.display.last_seen ? " current" : "");
+    if (s.rendered_at) {
+      const img = document.createElement("img");
+      img.alt = s.title; img.loading = "lazy";
+      img.src = `/screen/${s.name}.png?depth=1&preview=1&t=${Math.round(s.rendered_at)}`;
+      card.append(img);
+    } else if (!s.alert) {  // an inactive alert gets no empty preview: just its name
+      const none = document.createElement("div");
+      none.className = "noimg"; none.textContent = s.available ? "Rendering…" : "Not showing now";
+      card.append(none);
+    }
+    const bar = document.createElement("div"); bar.className = "bar";
+    const name = document.createElement("span"); name.className = "name"; name.textContent = s.title;
+    bar.append(name);
+    if (s.name === state.display.current && state.display.last_seen) bar.append(badge("On display", "now"));
+    if (s.alert) bar.append(badge(s.available ? "Alert active" : "Alert: only when active", "alert"));
+    else if (!s.available) bar.append(badge("No data source"));
+    if (s.rotates) {
+      const rot = document.createElement("label"); rot.className = "rot";
+      rot.innerHTML = `Rotation <span class="switch"><input type="checkbox"><span></span></span>`;
+      const input = rot.querySelector("input");
+      input.checked = !off.has(s.name);
+      input.addEventListener("change", () => {
+        const next = new Set(off); input.checked ? next.delete(s.name) : next.add(s.name);
+        save({ rotation_off: [...next] }, input.checked ? `${s.title} in rotation` : `${s.title} left out of rotation`);
+      });
+      bar.append(rot);
+    }
+    const row = document.createElement("div"); row.className = "bar";
+    const show = document.createElement("button");
+    show.textContent = "Show next"; show.disabled = !s.available;
+    show.addEventListener("click", async () => {
+      try { state = await call("POST", "/api/display/next", { screen: s.name }); render();
+            toast(`${s.title} at the next wake`); }
+      catch (e) { toast(e.message, true); }
+    });
+    const spacer = document.createElement("span"); spacer.style.flex = "1";
+    row.append(show, spacer, arrow("↑", i, -1, order), arrow("↓", i, 1, order));
+    card.append(bar, row);
+    box.append(card);
+  });
+}
+
+function badge(text, kind = "") {
+  const b = document.createElement("span"); b.className = "badge " + kind; b.textContent = text; return b;
+}
+
+function arrow(symbol, i, step, order) {
+  const b = document.createElement("button"); b.className = "icon"; b.textContent = symbol;
+  b.setAttribute("aria-label", step < 0 ? "Move up" : "Move down");
+  b.disabled = i + step < 0 || i + step >= order.length;
+  b.addEventListener("click", () => {
+    const next = [...order]; [next[i], next[i + step]] = [next[i + step], next[i]];
+    save({ screen_order: next }, "Order saved");
+  });
+  return b;
+}
+
+function renderSettings() {
+  const v = state.values;
+  document.querySelectorAll("input[type=number]").forEach((input) => {
+    if (document.activeElement === input) return;
+    const limits = state.limits[input.id], minutes = input.hasAttribute("data-minutes");
+    input.value = minutes ? Math.round(v[input.id] / 60) : v[input.id];
+    input.min = minutes ? Math.ceil(limits.min / 60) : limits.min;
+    input.max = minutes ? Math.floor(limits.max / 60) : limits.max;
+  });
+  const night = $("refresh_night_from_hour"), lim = state.limits.refresh_night_from_hour;
+  if (!night.options.length) for (let h = lim.min; h <= lim.max; h++) night.add(new Option(`${h}:00`, h));
+  night.value = v.refresh_night_from_hour;
+  $("alert_follow").checked = v.alert_follow;
+  if (document.activeElement !== $("mesh_target")) $("mesh_target").value = v.mesh_target;
+  $("mode").textContent = state.mode === "mock" ? "Mock data" : "";
+}
+
+function renderSources() {
+  const box = $("sources"); box.replaceChildren();
+  for (const [name, src] of Object.entries(state.sources)) {
+    if (src.status === "disabled") continue;
+    const item = document.createElement("div"), dot = document.createElement("span");
+    dot.className = "dot " + (src.status === "ok" ? "ok" : src.status === "stale" ? "stale" : "");
+    const age = src.status === "stale" && src.age_s != null ? ` (${ago(src.age_s).replace(" ago", " old")})` : "";
+    item.append(dot, `${NAMES[name] || name}: ${src.status === "ok" ? "OK" : src.status}${age}`);
+    box.append(item);
+  }
+}
+
+function render() { renderDisplay(); renderScreens(); renderSettings(); renderSources(); }
+
+document.querySelectorAll("input[type=number]").forEach((input) => {
+  input.addEventListener("change", () => {
+    const n = Number(input.value);
+    if (!Number.isFinite(n)) return toast("Enter a number", true);
+    save({ [input.id]: input.hasAttribute("data-minutes") ? Math.round(n * 60) : Math.round(n) });
+  });
+});
+$("refresh_night_from_hour").addEventListener("change", (e) => save({ refresh_night_from_hour: Number(e.target.value) }));
+$("alert_follow").addEventListener("change", (e) => save({ alert_follow: e.target.checked }));
+$("mesh_save").addEventListener("click", () => save({ mesh_target: $("mesh_target").value.trim() },
+  $("mesh_target").value.trim() ? "Connecting to the node…" : "Meshtastic off"));
+$("pin-cancel").addEventListener("click", async () => {
+  try { state = await call("POST", "/api/display/next", { screen: null }); render(); toast("Cancelled"); }
+  catch (e) { toast(e.message, true); }
+});
+$("reset").addEventListener("click", async () => {
+  if (!confirm("Go back to the settings in .env? This clears every change made here.")) return;
+  try { state = await call("DELETE", "/api/settings"); render(); toast("Reset"); }
+  catch (e) { toast(e.message, true); }
+});
+
+async function refresh() {
+  try { state = await call("GET", "/api/settings"); render(); }
+  catch (e) { toast("Can't reach the van display service", true); }
+}
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+</script>
+</body>
+</html>

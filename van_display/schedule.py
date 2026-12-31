@@ -35,6 +35,10 @@ class ScheduleConfig:
     # Watch closely (alert_s) when the house battery is this close to the low alert...
     low_battery_soc: float = 50.0
     watch_margin_pct: float = 5.0
+    # From the settings page:
+    order: tuple[str, ...] = ()  # button and rotation order; screens not listed keep theirs, after
+    rotation_off: frozenset[str] = frozenset()  # not in timed rotation (buttons still reach them)
+    alert_follow: bool = True  # alerts take turns with their follow-on screens
 
 
 @dataclass
@@ -44,6 +48,8 @@ class DisplayState:
     last_battery_v: Optional[float] = None
     last_seen: Optional[datetime] = None
     history: list[str] = field(default_factory=list)
+    pinned: Optional[str] = None  # shown at the next wake, once (from the settings page)
+    last_sleep_s: Optional[int] = None
 
 
 def driving(snapshot: dict[str, Any], engine_running_v: float) -> bool:
@@ -99,12 +105,22 @@ def decide(
     config: ScheduleConfig,
 ) -> dict[str, Any]:
     """Return {"screen", "url", "sleep_s", "reason"} and update ``state``."""
-    available = [name for name, s in screens.items() if s.available(snapshot)]
+    names = list(screens)
+    rank = {name: i for i, name in enumerate(config.order)}
+    names.sort(key=lambda n: (rank.get(n, len(rank)), list(screens).index(n)))
+    available = [name for name in names if screens[name].available(snapshot)]
     alerts = [name for name in available if screens[name].alert]
     browsable = [name for name in available if not screens[name].alert] + alerts
-    rotation = [name for name in available if screens[name].rotate and name != "home" and not screens[name].alert]
+    rotation = [name for name in available if screens[name].rotate and name != "home"
+                and not screens[name].alert and name not in config.rotation_off]
 
-    if action in ("next", "prev") and browsable:
+    if action in ("timer", "boot") and state.pinned is not None:  # a button press keeps it for later
+        pinned, state.pinned = state.pinned, None
+    else:
+        pinned = None
+    if pinned in available:
+        screen, reason = pinned, "chosen in settings"
+    elif action in ("next", "prev") and browsable:
         start = browsable.index(state.current) if state.current in browsable else 0
         screen = browsable[(start + (1 if action == "next" else -1)) % len(browsable)]
         reason = f"button {action}"
@@ -114,8 +130,9 @@ def decide(
         cycle = []
         for name in alerts:
             cycle.append((name, "alert"))
-            cycle += [(f, f"after {name}") for f in screens[name].follow
-                      if f in available and f not in [c for c, _ in cycle]]
+            if config.alert_follow:
+                cycle += [(f, f"after {name}") for f in screens[name].follow
+                          if f in available and f not in [c for c, _ in cycle]]
         names = [c for c, _ in cycle]
         nxt = (names.index(state.current) + 1) % len(cycle) if state.current in names else 0
         screen, reason = cycle[nxt]
@@ -139,6 +156,7 @@ def decide(
         sleep_s, why = min(sleep_s * 2, 3600), why + ", display battery low"
 
     state.current = screen
+    state.last_sleep_s = sleep_s
     state.last_battery_v = battery_v
     state.last_seen = now
     state.history = (state.history + [screen])[-20:]
