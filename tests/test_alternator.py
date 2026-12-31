@@ -33,7 +33,7 @@ def test_tiny_remainder_below_noise_threshold_is_not_shown(store):
 
 
 def test_engine_off_by_starter_voltage(store):
-    fill(store, shunt={"aux": {"mode": "starter_voltage", "value": 12.6, "unit": "V"}})
+    fill(store, shunt={"aux": {"mode": "starter_voltage", "value": 24.6, "unit": "V"}})
     a = alt(store)
     assert a["available"] is False and a["reason"] == "engine_off"
 

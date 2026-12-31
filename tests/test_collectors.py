@@ -79,7 +79,7 @@ def test_mock_numbers_agree_with_each_other():
     shunt, mppt = r["shunt"], r["mppt"]
     assert 0 <= shunt["soc_pct"] <= 100
     assert 12.0 < shunt["voltage_v"] < 14.6
-    assert shunt["aux"]["value"] > 13.2  # engine running
+    assert shunt["aux"]["value"] > 26.5  # engine running (24 V chassis)
     assert shunt["power_w"] == round(shunt["current_a"] * shunt["voltage_v"])
     assert mppt["pv_power_w"] > 0
 

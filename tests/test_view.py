@@ -27,7 +27,7 @@ def test_alternator_text_says_at_least(store):
 
 
 def test_alternator_unavailable_shows_reason_not_a_number(store):
-    fill(store, shunt={"aux": {"mode": "starter_voltage", "value": 12.5, "unit": "V"}})
+    fill(store, shunt={"aux": {"mode": "starter_voltage", "value": 24.6, "unit": "V"}})
     v = home(store.snapshot())
     assert v["alternator"]["power_text"] == "—"
     assert v["alternator"]["reason_text"] == "Engine off"
@@ -88,7 +88,7 @@ def test_formatting(store):
     assert b["current_text"] == "\u22124.2 A" or b["current_text"] == "\u22124.3 A"
     assert b["power_text"] == "\u221256 W"
     assert b["flow_text"] == "Discharging"
-    assert b["starter_text"] == "Starter 14.00 V"
+    assert b["starter_text"] == "Starter 28.10 V"
 
 
 def test_no_gps_fix(store):

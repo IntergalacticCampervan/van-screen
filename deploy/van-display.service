@@ -15,6 +15,9 @@ Environment=HOME=/opt/van-display/var/home
 Environment=PYTHONUNBUFFERED=1
 ExecStart=/opt/van-display/.venv/bin/python -m van_display
 Restart=always
+# Stop signal to the service only; it closes Chromium and Playwright itself.
+KillMode=mixed
+TimeoutStopSec=20
 RestartSec=10
 
 # Stay out of the way of GPS logging and the livestream.

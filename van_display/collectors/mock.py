@@ -124,7 +124,7 @@ class VanSim:
                 "alarm": "low_soc" if self.soc < 10 else None,
                 "aux": {
                     "mode": "starter_voltage",
-                    "value": round(14.05 if driving else 12.62 + self.rng.uniform(-0.02, 0.02), 2),
+                    "value": round(28.1 if driving else 24.62 + self.rng.uniform(-0.02, 0.02), 2),
                     "unit": "V",
                 },
             },

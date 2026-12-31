@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     stream_stale_s: float = 180
 
     # Alternator estimate
-    engine_running_v: float = 13.2
+    engine_running_v: float = 26.5  # 24 V chassis; 13.2 for a 12 V one
     alt_min_current_a: float = 0.5
     alt_max_skew_s: float = 10
 
@@ -44,7 +44,7 @@ class Settings(BaseSettings):
     render: bool = True
     renderer: Literal["playwright", "cli"] = "playwright"
     chromium_path: str = ""
-    render_min_interval_s: float = 60
+    render_min_interval_s: float = 300
     render_startup_delay_s: float = 10
     # Hold Chromium open between renders: faster, but ~300 MB resident on the Pi.
     keep_browser_open: bool = False

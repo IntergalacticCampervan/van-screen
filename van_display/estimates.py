@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-DEFAULTS = {"engine_running_v": 13.2, "min_current_a": 0.5, "max_skew_s": 10.0}
+DEFAULTS = {"engine_running_v": 26.5, "min_current_a": 0.5, "max_skew_s": 10.0}
 
 
 def _unavailable(reason: str) -> dict[str, Any]:

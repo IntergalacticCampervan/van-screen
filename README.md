@@ -78,14 +78,15 @@ it's gitignored: never commit it. The main settings:
 | `VD_MPPT_MAC`, `VD_MPPT_KEY` | SmartSolar MPPT, the same way |
 | `VD_GPS_URL` | Mount Zoom's local GPS API (default `http://127.0.0.1:5000/gps/location`) |
 | `VD_CAMERA_URL`, `VD_TUNNEL_READY_URL` | Livestream camera, and cloudflared's ready check |
-| `VD_ENGINE_RUNNING_V` | Starter battery voltage at or above which the engine counts as charging (default 13.2) |
+| `VD_ENGINE_RUNNING_V` | Starter battery voltage at or above which the engine counts as charging. Default 26.5, because our chassis is 24 V (~24.6 V resting, ~28 V charging). Use 13.2 for a 12 V chassis |
 | `VD_RENDERER` | `playwright` (default) starts Chromium for each round of renders, ~3 s on the Pi. `cli` uses Chromium's command line instead, ~8 s |
 | `VD_KEEP_BROWSER_OPEN` | `true` holds Chromium open between renders. That makes renders faster, but holds ~300 MB on the Pi, so it's off by default |
 | `VD_CHROMIUM_PATH` | Empty on a laptop. `/usr/bin/chromium` on the Pi |
 | `VD_TIMEZONE` | Time zone for the times shown, e.g. `Pacific/Auckland`. Empty means the system's zone |
 
 Data goes stale after 60 s without a Victron broadcast, 120 s for GPS, and 180 s for
-stream status. Change these with `VD_VICTRON_STALE_S`, `VD_GPS_STALE_S` and
+stream status. Images are re-rendered at most every 5 minutes
+(`VD_RENDER_MIN_INTERVAL_S`). Change the stale times with `VD_VICTRON_STALE_S`, `VD_GPS_STALE_S` and
 `VD_STREAM_STALE_S`.
 
 ### Getting the Victron keys
@@ -112,7 +113,8 @@ Van loads draw from the same battery and are hidden inside the shunt's figure, s
 real alternator current is higher. That's why the figure is always shown as
 **"at least"**. It's only shown when:
 - both readings are fresh, and taken within 10 s of each other;
-- the starter battery is at or above `VD_ENGINE_RUNNING_V`, meaning the engine is running;
+- the starter battery (24 V) is at or above `VD_ENGINE_RUNNING_V` (26.5 V), meaning the
+  engine is running;
 - the result is above 0.5 A.
 
 Otherwise the screen says why it's missing, e.g. "Engine off" or "Solar data stale".

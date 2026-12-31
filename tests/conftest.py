@@ -27,7 +27,7 @@ def store(clock) -> StateStore:
 SHUNT = {
     "soc_pct": 82.4, "voltage_v": 13.3, "current_a": 25.0, "power_w": 333,
     "consumed_ah": 35.2, "time_remaining_min": None, "alarm": None,
-    "aux": {"mode": "starter_voltage", "value": 14.0, "unit": "V"},
+    "aux": {"mode": "starter_voltage", "value": 28.1, "unit": "V"},
 }
 MPPT = {
     "pv_power_w": 120, "battery_voltage_v": 13.32, "battery_current_a": 9.0,

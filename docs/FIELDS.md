@@ -71,7 +71,7 @@ failing) to `var/preview/`.
 | `battery.flow_text` | `Charging` / `Discharging` / `Idle` | |
 | `battery.consumed_text` | `12.6 Ah used` | |
 | `battery.time_remaining_text` | `est. 20 h 10 m left` | This is the shunt's **estimate**. It's empty while charging or when unknown. Optional |
-| `battery.starter_text` | `Starter 12.62 V` | Starter battery voltage, from the shunt's aux input. Optional |
+| `battery.starter_text` | `Starter 24.62 V` | Starter battery voltage, from the shunt's aux input. Optional |
 | `battery.alarm_text` | `Low soc` | The shunt's alarm, if one is active. Optional |
 | `battery.class` | `""` / `stale` | |
 | `battery.stale_text` | `Data from 16:02 (12 min old)` | Optional |

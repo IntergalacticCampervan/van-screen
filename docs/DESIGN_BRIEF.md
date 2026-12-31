@@ -125,7 +125,7 @@ Every value is a ready-to-print string, except `battery.soc_pct`.
 | `battery.flow_text` | `Charging` / `Discharging` / `Idle` | |
 | `battery.consumed_text` | `36.0 Ah used` | |
 | `battery.time_remaining_text` | `est. 1 d 6 h left` / `est. 20 h 10 m left` | **Estimate.** Optional: empty while charging |
-| `battery.starter_text` | `Starter 14.05 V` | Engine battery. Optional |
+| `battery.starter_text` | `Starter 28.10 V` | Engine battery. Optional |
 | `battery.alarm_text` | `Low soc` / `Low voltage` | Optional. Rare, but must stand out |
 | `battery.class` | see §5 | |
 | `battery.stale_text` | `Data from 19:53 (12 min old)` / `No data yet` / `Not set up` | Optional |
@@ -177,18 +177,18 @@ in a state are empty strings (`""`), except the `*_status_text` fields: those ar
 unless the state says otherwise.
 
 **A. Parked, sunny afternoon**
-soc 91% (`soc_pct` 91), 13.42 V, +6.8 A, +91 W, Charging, 18.0 Ah used, Starter 12.62 V ·
+soc 91% (`soc_pct` 91), 13.42 V, +6.8 A, +91 W, Charging, 18.0 Ah used, Starter 24.62 V ·
 solar 182 W, 13.1 A, 0.84 kWh today, Absorption · alternator `—`, reason "Engine off",
 class `inactive` · GPS fix, -44.0040, 170.4770, 712 m · Camera on, Stream online.
 
 **B. Driving**
-82%, 13.39 V, +38.9 A, +520 W, Charging, 36.0 Ah used, Starter 14.05 V · solar 274 W,
+82%, 13.39 V, +38.9 A, +520 W, Charging, 36.0 Ah used, Starter 28.10 V · solar 274 W,
 19.9 A, 0.42 kWh today, Bulk · alternator "at least 254 W" / "at least 19.0 A", class
 `""` · GPS fix, -44.0037, 170.4774 · Camera on, Stream online.
 
 **C. Night, discharging**
 64%, 13.18 V, −5.3 A, −70 W, Discharging, 72.0 Ah used, "est. 1 d 6 h left",
-Starter 12.60 V · solar 0 W, 0.0 A, 1.12 kWh today, Off · alternator `—`, "Engine off",
+Starter 24.62 V · solar 0 W, 0.0 A, 1.12 kWh today, Off · alternator `—`, "Engine off",
 `inactive` · GPS fix · Camera on, Stream offline.
 
 **D. Something's wrong**
