@@ -66,7 +66,7 @@ def _towns(view: RadarView, van: tuple[float, float]) -> dict[str, dict[str, Any
         if any((x - c["x"]) ** 2 + (y - c["y"]) ** 2 < TOWN_SPACING_PX ** 2 for c in chosen):
             continue
         width = len(name) * CHAR_W
-        lx = x + 9 if x + 9 + width <= fx1 - 4 else x - 9 - width
+        lx = x + 12 if x + 12 + width <= fx1 - 4 else x - 12 - width
         label = (lx, y - 12, lx + width, y + 5)
         if not _clear(x - 5, y - 5, x + 5, y + 5, taken) or not _clear(*label, taken):
             continue
