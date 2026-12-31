@@ -20,7 +20,8 @@ Mount Zoom ─┼─> collectors ─> state ─┤
 - **Estimates.** Estimates are never shown as measurements. Alternator charging is shown
   as "at least" a figure, and the shunt's time remaining is labelled "est.".
 
-For the template fields designers can use, see [docs/FIELDS.md](docs/FIELDS.md).
+For the template fields designers can use, see [docs/FIELDS.md](docs/FIELDS.md). For a
+self-contained brief to give an outside designer, see [docs/DESIGN_BRIEF.md](docs/DESIGN_BRIEF.md).
 
 ## Run it on a laptop (mock mode)
 
