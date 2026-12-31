@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Canter • Trip • {{ date_text }} {{ time_text }}</title>
+<style>
+html, body { width:800px; height:480px; overflow:hidden; margin:0; }
+body { background:#fff; color:#000; -webkit-font-smoothing:none; }
+svg { display:block; }
+text { font-family:"JetBrains Mono","DejaVu Sans Mono",monospace; font-weight:700; fill:#000; font-variant-ligatures:none; }
+.line { fill:none; stroke:#000; stroke-width:2; }
+.mid { text-anchor:middle; } .end { text-anchor:end; }
+.opt:empty, .opt:empty + .back { display:none; }
+.empty .marker, .empty .scale { display:none; }
+.agebar, .agetext { display:none; }
+.stale .agebar, .stale .agetext { display:inline; }
+.stale .value { font-style:italic; }
+.agetext { fill:#fff; }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480">
+<rect width="800" height="480" fill="#fff"/>
+<!-- Header (shared by all screens) -->
+<path d="M15 10H188L175 41H15Z"/>
+<text x="28" y="33" style="font-size:22px;fill:#fff">TRIP</text>
+<text x="202" y="32" style="font-size:19px">CANTER</text>
+<text class="mid opt" x="420" y="32" style="font-size:16px">{{ mock_text }}</text>
+<path class="line back" d="M365 13H475V39H365Z"/>
+<text class="end" x="590" y="32" style="font-size:18px">{{ date_text }}</text>
+<path class="line" d="M608 13V39"/>
+<text class="end" x="785" y="33" style="font-size:21px">{{ updated_text }}</text>
+<path d="M14 49.5H786" stroke="#000" stroke-width="3"/>
+
+<!-- Map frame. Contours go under the track once local terrain data exists. -->
+<g class="{{ trip.class }}">
+  <path class="line" d="M14 85V65H34 M486 65H506V85 M14 380V400H34 M486 400H506V380"/>
+  <text x="30" y="102" style="font-size:18px">N</text>
+  <path d="M35 76L30 83H40Z" stroke="#000" stroke-width="2"/>
+  <path fill="none" stroke="#fff" stroke-width="13" stroke-linejoin="round" stroke-linecap="round" d="{{ trip.track_path }}"/>
+  <path fill="none" stroke="#000" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" d="{{ trip.track_path }}"/>
+  <g class="scale">
+    <path class="line" d="{{ trip.scale_path }}"/>
+    <text x="31" y="354" style="font-size:16px">{{ trip.scale_text }}</text>
+  </g>
+  <g class="marker">
+    <circle cx="{{ trip.start_x }}" cy="{{ trip.start_y }}" r="9"/>
+    <circle cx="{{ trip.start_x }}" cy="{{ trip.start_y }}" r="5" fill="#fff"/>
+    <text x="{{ trip.start_label_x }}" y="{{ trip.start_label_y }}" style="font-size:17px">{{ trip.start_text }}</text>
+    <circle cx="{{ trip.end_x }}" cy="{{ trip.end_y }}" r="11"/>
+    <circle cx="{{ trip.end_x }}" cy="{{ trip.end_y }}" r="5" fill="#fff"/>
+    <text x="{{ trip.end_label_x }}" y="{{ trip.end_label_y }}" style="font-size:17px">{{ trip.fix_time_text }}</text>
+  </g>
+  <text class="mid opt" x="260" y="236" style="font-size:20px">{{ trip.empty_text }}</text>
+</g>
+<g class="{{ van.gps_class }}">
+  <text class="end" x="485" y="377" style="font-size:18px">{{ van.fix_text }}</text>
+  <rect class="agebar" x="150" y="361" width="342" height="24"/>
+  <text class="agetext mid" x="321" y="379" style="font-size:16px">{{ van.gps_stale_text }}</text>
+</g>
+
+<path class="line" d="M522 65V400 M14 414H786"/>
+<text x="541" y="93" style="font-size:19px">TODAY</text>
+<text class="value" x="539" y="156" style="font-size:30px">{{ trip.distance_text }}</text>
+<text x="541" y="203" style="font-size:18px">SPEED</text>
+<text class="value" x="540" y="244" style="font-size:32px">{{ trip.speed_text }}</text>
+<text x="541" y="293" style="font-size:18px">ALTITUDE</text>
+<text class="end value" x="784" y="293" style="font-size:23px">{{ van.altitude_text }}</text>
+<text x="541" y="350" style="font-size:18px">MOVING</text>
+<text class="end value" x="784" y="350" style="font-size:20px">{{ trip.moving_text }}</text>
+
+<g class="{{ van.stream_class }}">
+  <text x="14" y="456" style="font-size:20px">{{ van.camera_text }}</text>
+  <text class="end" x="785" y="456" style="font-size:20px">{{ van.tunnel_text }}</text>
+</g>
+</svg>
+</body>
+</html>

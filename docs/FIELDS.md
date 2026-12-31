@@ -162,6 +162,29 @@ uses data, so none is run. The same fields are used on Home and on the Starlink 
 Uses the header fields (`date_text`, `time_text`, `updated_text`, `mock_text`) and the
 `starlink.*` fields above.
 
+## Trip screen (`trip.html`)
+
+Header fields, the `van.*` fields from Home, and `trip.*`. van-display keeps its own
+track from the GPS fixes it polls. gps-api reports no speed, so speed, distance and
+moving time are worked out from successive fixes, and they always carry `est.`.
+
+| Field | Example | Notes |
+|---|---|---|
+| `trip.track_path` | `M90 292L130 282 …` | SVG path of today's track (since local midnight), already projected into the plot (x 50–480, y 95–340, north up). A gap of over 10 min starts a new line. Empty with no track |
+| `trip.start_x`, `trip.start_y` | `90`, `292` | First point of the day, in canvas pixels |
+| `trip.end_x`, `trip.end_y` | `417`, `133` | Latest point |
+| `trip.start_label_x`, `trip.start_label_y` | `106`, `325` | Where to put `start_text`: beside the marker, kept inside the frame |
+| `trip.end_label_x`, `trip.end_label_y` | `433`, `117` | Where to put `fix_time_text` |
+| `trip.start_text` | `08:12` | Time of the first point |
+| `trip.fix_time_text` | `11:40` | Time of the latest point |
+| `trip.scale_text` | `20 km` / `500 m` | Length of the scale bar |
+| `trip.scale_path` | `M31 364V374H131V364` | The scale bar, drawn at that length |
+| `trip.class` | `""` / `empty` | `empty` when there's no track today: hide the markers and scale |
+| `trip.empty_text` | `No driving logged today` | Optional |
+| `trip.distance_text` | `est. 102.2 km` | Distance today |
+| `trip.speed_text` | `est. 72 km/h` / `Parked` / `—` | From the last two fixes; `—` when they're too old |
+| `trip.moving_text` | `est. 3 h 07 m` | Time spent moving today |
+
 ## Adding a screen (for developers)
 
 1. Write a function in `van_display/view.py` that turns a state snapshot into fields, and

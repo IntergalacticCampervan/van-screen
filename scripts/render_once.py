@@ -15,7 +15,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from van_display.app import build_store  # noqa: E402
-from van_display.collectors.mock import VanSim  # noqa: E402
+from van_display.collectors.mock import START, VanSim  # noqa: E402
+from van_display.track import TrackStore, seed_mock_drive  # noqa: E402
 from van_display.config import Settings  # noqa: E402
 from van_display.render.renderer import Renderer, render_html  # noqa: E402
 
@@ -35,6 +36,9 @@ async def preview(scenario: str) -> None:
     if scenario == "failing":
         clock[0] += 600  # ten minutes of silence from the MPPT, GPS and stream
         store.update("shunt", sim.step(clock[0], 2.0)["shunt"])
+    track = TrackStore(clock=lambda: clock[0])
+    seed_mock_drive(track, START, clock[0])
+    store.extras["trip"] = lambda: track.today()
     renderer = Renderer(store, settings)
     try:
         for name in renderer.screens:

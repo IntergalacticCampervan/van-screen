@@ -63,6 +63,8 @@ def _num(value: Optional[float], fmt: str, unit: str = "", signed: bool = False)
     if value is None:
         return DASH
     text = format(abs(value) if signed else value, fmt)
+    if not signed and text.startswith("-") and float(text) == 0:
+        text = text[1:]  # no "-0"
     if signed and value < 0 and float(text) != 0:
         text = MINUS + text
     elif signed and value > 0 and float(text) != 0:
@@ -122,7 +124,7 @@ def _short_age(age_s: Optional[float]) -> str:
 def _rate(mbps: Optional[float], unit: bool = True) -> str:
     if mbps is None:
         return DASH
-    text = "0" if mbps == 0 else f"{mbps:.1f}" if mbps < 10 else f"{mbps:.0f}"
+    text = "0" if mbps < 0.05 else f"{mbps:.1f}" if mbps < 10 else f"{mbps:.0f}"
     return f"{text} Mb/s" if unit else text
 
 
@@ -182,6 +184,36 @@ def _source_enabled(name: str) -> Callable[[dict[str, Any]], bool]:
     return lambda snapshot: (snapshot["sources"].get(name) or {}).get("status", "disabled") != "disabled"
 
 
+def van_fields(src: dict[str, Any], tz: Optional[tzinfo]) -> dict[str, str]:
+    """GPS and livestream status, shared by Home and Trip."""
+    gps = src["gps"]["data"] or {}
+    stream = src["stream"]["data"] or {}
+    gps_class, gps_stale, gps_status = _source_flags(src["gps"], tz)
+    str_class, str_stale, str_status = _source_flags(src["stream"], tz)
+    if gps.get("fix"):
+        position = f"{gps['lat']:.4f}, {gps['lon']:.4f}"
+        fix = "GPS fix"
+    elif src["gps"]["status"] in ("ok", "stale"):
+        position, fix = DASH, "No GPS fix"
+    else:
+        position, fix = DASH, "GPS unavailable"
+
+    tunnel = stream.get("tunnel_connected")
+    return {
+        "position_text": position,
+        "altitude_text": _num(gps.get("alt_m"), ".0f", "m") if gps.get("fix") else DASH,
+        "fix_text": fix,
+        "gps_class": gps_class,
+        "gps_stale_text": gps_stale,
+        "gps_status_text": gps_status,
+        "camera_text": DASH if not stream else ("Camera on" if stream.get("camera_up") else "Camera off"),
+        "tunnel_text": DASH if not stream else ("Stream online" if tunnel else "Stream offline" if tunnel is False else "Stream unknown"),
+        "stream_class": str_class,
+        "stream_stale_text": str_stale,
+        "stream_status_text": str_status,
+    }
+
+
 def home(snapshot: dict[str, Any], *, timezone_name: str = "") -> dict[str, Any]:
     tz = _tz(timezone_name)
     src = snapshot["sources"]
@@ -194,8 +226,6 @@ def home(snapshot: dict[str, Any], *, timezone_name: str = "") -> dict[str, Any]
 
     bat_class, bat_stale, bat_status = _source_flags(src["shunt"], tz)
     sol_class, sol_stale, sol_status = _source_flags(src["mppt"], tz)
-    gps_class, gps_stale, gps_status = _source_flags(src["gps"], tz)
-    str_class, str_stale, str_status = _source_flags(src["stream"], tz)
 
     current = shunt.get("current_a")
     if current is None:
@@ -212,15 +242,6 @@ def home(snapshot: dict[str, Any], *, timezone_name: str = "") -> dict[str, Any]
     starter = aux.get("value") if aux.get("mode") == "starter_voltage" else None
     soc = shunt.get("soc_pct")
 
-    if gps.get("fix"):
-        position = f"{gps['lat']:.4f}, {gps['lon']:.4f}"
-        fix = "GPS fix"
-    elif src["gps"]["status"] in ("ok", "stale"):
-        position, fix = DASH, "No GPS fix"
-    else:
-        position, fix = DASH, "GPS unavailable"
-
-    tunnel = stream.get("tunnel_connected")
     # DRAW: net current out of the house battery, measured by the shunt (not an estimate).
     if src["shunt"]["status"] != "ok" or current is None:
         draw = DASH
@@ -267,19 +288,7 @@ def home(snapshot: dict[str, Any], *, timezone_name: str = "") -> dict[str, Any]
             "current_text": draw,
         },
         "starlink": starlink_fields(src.get("starlink"), tz),
-        "van": {
-            "position_text": position,
-            "altitude_text": _num(gps.get("alt_m"), ".0f", "m") if gps.get("fix") else DASH,
-            "fix_text": fix,
-            "gps_class": gps_class,
-            "gps_stale_text": gps_stale,
-            "gps_status_text": gps_status,
-            "camera_text": DASH if not stream else ("Camera on" if stream.get("camera_up") else "Camera off"),
-            "tunnel_text": DASH if not stream else ("Stream online" if tunnel else "Stream offline" if tunnel is False else "Stream unknown"),
-            "stream_class": str_class,
-            "stream_stale_text": str_stale,
-            "stream_status_text": str_status,
-        },
+        "van": van_fields(src, tz),
     }
 
 
@@ -293,8 +302,11 @@ class Screen:
     available: Callable[[dict[str, Any]], bool] = lambda snapshot: True
 
 
+from .trip_view import trip_screen  # noqa: E402 (uses the helpers above)
+
 # Order = button order.
 SCREENS: dict[str, Screen] = {
     "home": Screen(home),
+    "trip": Screen(trip_screen, available=_source_enabled("gps")),
     "starlink": Screen(starlink_screen, available=_source_enabled("starlink")),
 }
