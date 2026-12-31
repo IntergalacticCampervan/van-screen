@@ -63,7 +63,7 @@ class Settings(BaseSettings):
     gps_stale_s: float = 120
     stream_stale_s: float = 180
     starlink_stale_s: float = 120
-    weather_stale_s: float = 10800
+    weather_stale_s: float = 3600  # current conditions: over an hour old is stale
     radar_stale_s: float = 1800
     warnings_stale_s: float = 1800
 

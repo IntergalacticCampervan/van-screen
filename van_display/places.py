@@ -43,19 +43,36 @@ def _bearing(lat1: float, lon1: float, lat2: float, lon2: float) -> str:
     return COMPASS[round((deg % 360) / 45) % 8]
 
 
-def describe(lat: float, lon: float, places=None) -> Optional[str]:
-    """The nearest place if the van is in it, otherwise distance and direction from the
-    most populous place not much further away than the nearest. None with no places."""
+def _reference(lat: float, lon: float, places=None):
+    """-> (km, place, at) for the place to describe the position by: the nearest when the
+    van is in it, else the most populous place not much further than the nearest."""
     places = _load() if places is None else places
     near = sorted(((_km(lat, lon, p[1], p[2]), p) for p in places), key=lambda t: t[0])[:40]
     if not near:
         return None
     nearest_km, nearest = near[0]
     if nearest_km <= AT_KM:
-        text = nearest[0]
-    else:
-        # Prefer a town people know to a nearer locality: anything within 1.5x the nearest.
-        km, ref = max((t for t in near if t[0] <= max(nearest_km * 1.5, nearest_km + 3) and t[1][4] != "suburb"),
-                      key=lambda t: t[1][3], default=near[0])
-        text = f"{km:.0f} km {_bearing(ref[1], ref[2], lat, lon)} of {ref[0]}"
-    return text if len(text) <= MAX_LEN else text[:MAX_LEN - 1] + "…"
+        return nearest_km, nearest, True
+    # Prefer a town people know to a nearer locality: anything within 1.5x the nearest.
+    km, ref = max((t for t in near if t[0] <= max(nearest_km * 1.5, nearest_km + 3) and t[1][4] != "suburb"),
+                  key=lambda t: t[1][3], default=near[0])
+    return km, ref, False
+
+
+def _fit(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[:limit - 1] + "…"
+
+
+def describe(lat: float, lon: float, places=None) -> Optional[str]:
+    """"Lake Tekapo" in a place, otherwise "8 km NE of Fairlie". None with no places."""
+    found = _reference(lat, lon, places)
+    if found is None:
+        return None
+    km, ref, at = found
+    return _fit(ref[0] if at else f"{km:.0f} km {_bearing(ref[1], ref[2], lat, lon)} of {ref[0]}", MAX_LEN)
+
+
+def locality(lat: float, lon: float, limit: int = 16, places=None) -> Optional[str]:
+    """Just the place's name, for headings ("Fairlie" when 8 km away)."""
+    found = _reference(lat, lon, places)
+    return _fit(found[1][0], limit) if found else None

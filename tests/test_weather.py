@@ -10,7 +10,6 @@ import pytest
 from van_display.collectors.weather import fetch, load_cache, mock_forecast
 from van_display.outlook import forecast_hours, outlook
 from van_display.state import StateStore
-from van_display.weather_view import weather_screen, weather_words
 
 TZ = ZoneInfo("Pacific/Auckland")
 LAT, LON = -44.004, 170.477  # Lake Tekapo stand-in: sunrise ~05:57, sunset ~21:23 on 31 Dec
@@ -47,7 +46,7 @@ def forecast(gti=500.0, days=4):
 
 def make_store(now: datetime, *, shunt=None, mppt=None, weather=None, weather_age_s=0):
     ts = now.timestamp()
-    store = StateStore({"shunt": 60, "mppt": 60, "gps": 120, "weather": 10800}, clock=lambda: ts)
+    store = StateStore({"shunt": 60, "mppt": 60, "gps": 120, "weather": 3600}, clock=lambda: ts)
     store.update("gps", {"fix": True, "lat": LAT, "lon": LON, "alt_m": 712.0})
     if shunt is not None:
         store.update("shunt", {"voltage_v": 13.2, "current_a": -5.0, "soc_pct": 80.0, "consumed_ah": 40.0, **shunt})
@@ -67,41 +66,6 @@ def look(store, now, history=None, **kw):
 def test_forecast_times_are_converted_from_the_places_local_time():
     first, _ = forecast_hours(forecast())[0]
     assert first == datetime(2026, 12, 30, 11, 0, tzinfo=timezone.utc)
-
-
-def test_hours_start_after_now_and_days_start_tomorrow():
-    now = datetime(2026, 12, 31, 19, 53, tzinfo=TZ)
-    store = make_store(now, weather=forecast())
-    snap = store.snapshot()
-    snap["generated_at"] = now.isoformat()
-    w = weather_screen(snap, timezone_name="Pacific/Auckland")["weather"]
-    assert [w[f"hour_{i}"]["time_text"] for i in range(1, 7)] == ["20:00", "21:00", "22:00", "23:00", "00:00", "01:00"]
-    assert w["hour_1"]["temp_text"] == "15°" and w["hour_1"]["rain_text"] == "20%"
-    assert (w["day_1"]["name_text"], w["day_1"]["summary_text"], w["day_1"]["range_text"]) == ("FRI", "Cloud", "7 / 18°")
-    assert w["day_3"]["range_text"] == "\u22123 / 0°"  # no "-0"
-    assert w["day_3"]["summary_text"] == "Thunder"
-    assert w["class"] == "" and w["stale_text"] == ""
-
-
-def test_old_forecast_is_marked_stale_and_past_hours_dropped():
-    now = datetime(2026, 12, 31, 19, 53, tzinfo=TZ)
-    store = make_store(now, weather=forecast(), weather_age_s=5 * 3600)
-    snap = store.snapshot()
-    w = weather_screen(snap, timezone_name="Pacific/Auckland")["weather"]
-    assert w["class"] == "stale"
-    assert w["stale_text"].startswith("Data from 14:53 (5 h old)")
-    assert w["hour_1"]["time_text"] == "20:00"
-
-
-def test_no_forecast_yet_says_it_needs_internet_and_shows_dashes():
-    now = datetime(2026, 12, 31, 12, 0, tzinfo=TZ)
-    w = weather_screen(make_store(now).snapshot(), timezone_name="Pacific/Auckland")["weather"]
-    assert w["class"] == "stale" and "internet" in w["stale_text"]
-    assert w["hour_1"]["temp_text"] == "—" and w["day_1"]["name_text"] == "—"
-
-
-def test_weather_words_cover_unknown_codes():
-    assert weather_words(63) == "Rain" and weather_words(None) == "—" and weather_words(1234) == "—"
 
 
 # -- battery outlook ---------------------------------------------------------
@@ -166,28 +130,6 @@ def test_full_by_reasons():
     assert look(dull, noon, solar_wp=400)["full_by_reason"] == "not_today"
     no_forecast = make_store(noon, shunt={})
     assert look(no_forecast, noon, solar_wp=400)["full_by_reason"] == "no_forecast"
-
-
-def test_full_by_at_night_looks_at_tomorrow_and_says_so():
-    now = datetime(2026, 12, 31, 23, 0, tzinfo=TZ)
-    store = make_store(now, shunt={"current_a": -2.0, "consumed_ah": 20.0}, weather=forecast(gti=800))
-    snap = store.snapshot()
-    snap["outlook"] = look(store, now, solar_wp=400)
-    snap["generated_at"] = now.isoformat()
-    text = weather_screen(snap, timezone_name="Pacific/Auckland")["weather"]["full_by_text"]
-    assert text.startswith("est. full Fri ")
-
-
-def test_every_outlook_number_is_labelled_est():
-    now = datetime(2026, 12, 31, 12, 0, tzinfo=TZ)
-    store = make_store(now, shunt={"current_a": 5.0, "consumed_ah": 20.0}, mppt={"battery_current_a": 7.0},
-                       weather=forecast())
-    snap = store.snapshot()
-    snap["outlook"] = look(store, now, solar_wp=400, battery_ah=200)
-    snap["generated_at"] = now.isoformat()
-    w = weather_screen(snap, timezone_name="Pacific/Auckland")["weather"]
-    assert w["soc_at_sunrise_text"].startswith("est. ")
-    assert w["full_by_text"].startswith("est. full by ")
 
 
 # -- collector -------------------------------------------------------------

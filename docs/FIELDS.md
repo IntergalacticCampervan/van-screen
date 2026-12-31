@@ -195,29 +195,53 @@ moving time are worked out from successive fixes, and they always carry `est.`.
 
 ## Weather screen (`weather.html`)
 
-Header fields, and `weather.*`. The forecast comes from Open-Meteo (needs internet; data
-CC BY 4.0, so keep the "Open-Meteo" credit on screen). The last forecast is kept on disk:
-offline it's still shown, marked stale, and hours already past are skipped. Sunrise and
-sunset are worked out on the Pi from the van's position, so they work offline.
+The designer's Canter Weather layout (`docs/design/canter-weather/`, proofs included).
+Uses `date_text`, `updated_text`, `mock_text` and `weather.*`. Numbers the layout needs
+(chart positions, sizes, opacities) are worked out here, so the template stays logic-free.
 
-"At sunrise" and "full by" are estimates and always carry `est.`. When one can't be
-estimated honestly, its field says why instead.
+Data: Open-Meteo (needs internet; CC BY 4.0, so keep the "Open-Meteo" credit). The
+"current" conditions are Open-Meteo's model for the van's position, not a weather
+station. Open-Meteo has no cloud base, so BASE AGL is always `—`. Sunrise and sunset are
+worked out on the Pi from GPS, so they work offline. "At sunrise" and "full by" are
+estimates and carry `est.`.
+
+Over an hour old, the forecast is marked stale: a banner covers the header, the last
+readings stay, and the estimates that need the forecast are withheld. The night-time
+"at sunrise" estimate needs only the battery, so it stays.
 
 | Field | Example | Notes |
 |---|---|---|
-| `weather.hour_1.time_text`, `weather.hour_2.time_text`, `weather.hour_3.time_text`, `weather.hour_4.time_text`, `weather.hour_5.time_text`, `weather.hour_6.time_text` | `20:00` | The next six whole hours, local time. `—` past the end of the forecast |
-| `weather.hour_1.temp_text`, `weather.hour_2.temp_text`, `weather.hour_3.temp_text`, `weather.hour_4.temp_text`, `weather.hour_5.temp_text`, `weather.hour_6.temp_text` | `14°` | Temperature, °C. A minus sign, never `-0` |
-| `weather.hour_1.rain_text`, `weather.hour_2.rain_text`, `weather.hour_3.rain_text`, `weather.hour_4.rain_text`, `weather.hour_5.rain_text`, `weather.hour_6.rain_text` | `30%` | Chance of rain in that hour |
+| `weather.place_text` | `LAKE TEKAPO` | Nearest town to the van (or to the forecast, without GPS). At most 16 characters |
+| `weather.mock_opacity` | `1` / `0` | Show the MOCK DATA box |
+| `weather.icon` | `broken` | Sky symbol: `sun`, `clear-night`, `broken`, `cloud`, `fog`, `rain`, `snow` or `none` |
+| `weather.temp_text` | `15°` / `−12°` | Air temperature now, °C |
+| `weather.temp_size` | `64` / `49` | Font size: smaller for 4+ characters |
+| `weather.condition_text` | `Partly cloudy` | At most 16 characters |
+| `weather.from_text` | `NW 310°` / `CALM` / `—` | Where the wind comes from, from true north |
+| `weather.wind_deg` | `310` | Pointer rotation (it points into the wind, from its source) |
+| `weather.wind_opacity` | `1` / `0` | `0` hides the pointer: calm or unknown direction |
+| `weather.speed_text` | `14 kt` | Sustained wind, knots |
+| `weather.wind_size` | `39` / `33` | Font size: smaller for long speeds |
+| `weather.gust_text` | `GUST 23 kt` / `GUST —` | |
+| `weather.visibility_text` | `10+ km` / `2.5 km` / `800 m` | |
+| `weather.base_text` | `—` | Cloud base above ground: no source yet |
+| `weather.dew_text` | `9°C` | Dew point |
+| `weather.pressure_text` | `1016 hPa` | Mean sea level pressure |
+| `weather.hour_1.time_text`, `weather.hour_2.time_text`, `weather.hour_3.time_text`, `weather.hour_4.time_text`, `weather.hour_5.time_text`, `weather.hour_6.time_text` | `20:00` | The next six whole hours, local time. Each keeps its slot even with no data |
+| `weather.hour_1.temp_text`, `weather.hour_2.temp_text`, `weather.hour_3.temp_text`, `weather.hour_4.temp_text`, `weather.hour_5.temp_text`, `weather.hour_6.temp_text` | `14°` / `—` | Forecast temperature |
+| `weather.hour_1.dot_y`, `weather.hour_2.dot_y`, `weather.hour_3.dot_y`, `weather.hour_4.dot_y`, `weather.hour_5.dot_y`, `weather.hour_6.dot_y`, `weather.hour_1.dot_r`, `weather.hour_2.dot_r`, `weather.hour_3.dot_r`, `weather.hour_4.dot_r`, `weather.hour_5.dot_r`, `weather.hour_6.dot_r`, `weather.hour_1.label_y`, `weather.hour_2.label_y`, `weather.hour_3.label_y`, `weather.hour_4.label_y`, `weather.hour_5.label_y`, `weather.hour_6.label_y` | `230`, `5`, `220` | The temperature dot and its label. `dot_r` 0 when there's no value |
+| `weather.hour_1.rain_text`, `weather.hour_2.rain_text`, `weather.hour_3.rain_text`, `weather.hour_4.rain_text`, `weather.hour_5.rain_text`, `weather.hour_6.rain_text` | `30%` / `0%` / `—` | Chance of rain |
+| `weather.hour_1.rain_y`, `weather.hour_2.rain_y`, `weather.hour_3.rain_y`, `weather.hour_4.rain_y`, `weather.hour_5.rain_y`, `weather.hour_6.rain_y`, `weather.hour_1.rain_height`, `weather.hour_2.rain_height`, `weather.hour_3.rain_height`, `weather.hour_4.rain_height`, `weather.hour_5.rain_height`, `weather.hour_6.rain_height`, `weather.hour_1.rain_label_y`, `weather.hour_2.rain_label_y`, `weather.hour_3.rain_label_y`, `weather.hour_4.rain_label_y`, `weather.hour_5.rain_label_y`, `weather.hour_6.rain_label_y` | `319`, `13`, `312` | The rain bar (height 0 for 0%) and its label |
+| `weather.trend_path` | `M164 230L277 236…` | The temperature line; a missing hour breaks it. `M0 0` with no data |
 | `weather.day_1.name_text`, `weather.day_2.name_text`, `weather.day_3.name_text` | `FRI` | The next three days, starting tomorrow |
-| `weather.day_1.summary_text`, `weather.day_2.summary_text`, `weather.day_3.summary_text` | `Rain` / `Part cloud` / `Thunder` | At most 10 characters |
+| `weather.day_1.icon`, `weather.day_2.icon`, `weather.day_3.icon` | `rain` | Same symbols as `weather.icon` |
 | `weather.day_1.range_text`, `weather.day_2.range_text`, `weather.day_3.range_text` | `9 / 15°` | Low / high, °C |
-| `weather.class` | `""` / `stale` | `stale` when the forecast is over 3 h old, or there isn't one yet |
-| `weather.stale_text` | `Data from 14:53 (5 h old)` / `No forecast yet: needs internet` | Optional |
-| `weather.sunrise_text` | `Sunrise 05:57` | The next sunrise |
-| `weather.sunset_text` | `Sunset 21:23` | The next sunset |
+| `weather.sunrise_text` | `05:57` | The next sunrise at the van |
+| `weather.sunset_text` | `21:23` | The next sunset at the van |
 | `weather.soc_at_sunrise_text` | `est. 46%` / `—` | Battery charge at the next sunrise. At night: the last 30 min's average current carried on. In daylight: forecast solar until sunset, then the van's load overnight |
-| `weather.soc_at_sunrise_note_text` | `Needs battery size (VD_BATTERY_AH)` / `Learning the overnight draw` / `Engine running` | Optional: why there's no estimate |
-| `weather.full_by_text` | `est. full by 14:30` / `est. full Fri 10:15` / `est. not full by sunset` / `Full now` / `Full-by needs VD_SOLAR_WP` | When the battery should be full again from solar, up to the next sunset. Optional |
+| `weather.full_by_text` | `est. full by 14:30` / `est. not full today` / `Full now` / `Weather stale` / `Panel size unset` / `Learning load` | When solar should have the battery full, up to the next sunset; otherwise why there's no estimate. At most 19 characters |
+| `weather.status_opacity` | `1` / `0` | Show the status banner over the header |
+| `weather.status_text` | `WEATHER   STALE 18:40 (73 min old)` / `WEATHER   No data yet` | Empty while the forecast is fresh |
 
 ## Radar screen (`radar.html`)
 

@@ -1,0 +1,279 @@
+{
+  "Weather": {
+    "mock_text": "MOCK DATA",
+    "date_text": "Thu 31 Dec",
+    "updated_text": "Updated 19:53",
+    "weather": {
+      "place_text": "LAKE TEKAPO",
+      "icon": "broken",
+      "condition_text": "Broken cloud",
+      "temp_c": 15,
+      "dew_c": 9,
+      "visibility_text": "10+ km",
+      "base_text": "4200 ft",
+      "mslp_hpa": 1016,
+      "from_deg": 310,
+      "speed_kt": 14,
+      "gust_kt": 23,
+      "sunrise_text": "05:57",
+      "sunset_text": "21:27",
+      "soc_at_sunrise_text": "est. 46%",
+      "full_by_text": "est. full by 14:30",
+      "hour_1": {
+        "time_text": "20:00",
+        "temp_c": 14,
+        "rain_pct": 5
+      },
+      "hour_2": {
+        "time_text": "21:00",
+        "temp_c": 13,
+        "rain_pct": 10
+      },
+      "hour_3": {
+        "time_text": "22:00",
+        "temp_c": 12,
+        "rain_pct": 30
+      },
+      "hour_4": {
+        "time_text": "23:00",
+        "temp_c": 12,
+        "rain_pct": 60
+      },
+      "hour_5": {
+        "time_text": "00:00",
+        "temp_c": 11,
+        "rain_pct": 70
+      },
+      "hour_6": {
+        "time_text": "01:00",
+        "temp_c": 11,
+        "rain_pct": 65
+      },
+      "day_1": {
+        "name_text": "FRI",
+        "icon": "rain",
+        "range_text": "9 / 15°"
+      },
+      "day_2": {
+        "name_text": "SAT",
+        "icon": "cloud",
+        "range_text": "7 / 18°"
+      },
+      "day_3": {
+        "name_text": "SUN",
+        "icon": "sun",
+        "range_text": "8 / 20°"
+      }
+    }
+  },
+  "Weather-stale": {
+    "mock_text": "MOCK DATA",
+    "date_text": "Thu 31 Dec",
+    "updated_text": "Updated 19:53",
+    "weather": {
+      "place_text": "LAKE TEKAPO",
+      "icon": "broken",
+      "condition_text": "Broken cloud",
+      "temp_c": 15,
+      "dew_c": 9,
+      "visibility_text": "10+ km",
+      "base_text": "4200 ft",
+      "mslp_hpa": 1016,
+      "from_deg": 310,
+      "speed_kt": 14,
+      "gust_kt": 23,
+      "sunrise_text": "05:57",
+      "sunset_text": "21:27",
+      "soc_at_sunrise_text": "est. 46%",
+      "full_by_text": "est. full by 14:30",
+      "hour_1": {
+        "time_text": "20:00",
+        "temp_c": 14,
+        "rain_pct": 5
+      },
+      "hour_2": {
+        "time_text": "21:00",
+        "temp_c": 13,
+        "rain_pct": 10
+      },
+      "hour_3": {
+        "time_text": "22:00",
+        "temp_c": 12,
+        "rain_pct": 30
+      },
+      "hour_4": {
+        "time_text": "23:00",
+        "temp_c": 12,
+        "rain_pct": 60
+      },
+      "hour_5": {
+        "time_text": "00:00",
+        "temp_c": 11,
+        "rain_pct": 70
+      },
+      "hour_6": {
+        "time_text": "01:00",
+        "temp_c": 11,
+        "rain_pct": 65
+      },
+      "day_1": {
+        "name_text": "FRI",
+        "icon": "rain",
+        "range_text": "9 / 15°"
+      },
+      "day_2": {
+        "name_text": "SAT",
+        "icon": "cloud",
+        "range_text": "7 / 18°"
+      },
+      "day_3": {
+        "name_text": "SUN",
+        "icon": "sun",
+        "range_text": "8 / 20°"
+      },
+      "status_text": "STALE  18:40  (73 min old)"
+    }
+  },
+  "Weather-missing": {
+    "mock_text": "MOCK DATA",
+    "date_text": "Thu 31 Dec",
+    "updated_text": "Updated 19:53",
+    "weather": {
+      "status_text": "No data yet"
+    }
+  },
+  "Weather-calm": {
+    "mock_text": "MOCK DATA",
+    "date_text": "Thu 31 Dec",
+    "updated_text": "Updated 19:53",
+    "weather": {
+      "place_text": "LAKE TEKAPO",
+      "icon": "broken",
+      "condition_text": "Broken cloud",
+      "temp_c": 15,
+      "dew_c": 9,
+      "visibility_text": "10+ km",
+      "base_text": "4200 ft",
+      "mslp_hpa": 1016,
+      "from_deg": 310,
+      "speed_kt": 0,
+      "gust_kt": 0,
+      "sunrise_text": "05:57",
+      "sunset_text": "21:27",
+      "soc_at_sunrise_text": "est. 46%",
+      "full_by_text": "est. full by 14:30",
+      "hour_1": {
+        "time_text": "20:00",
+        "temp_c": 14,
+        "rain_pct": 0
+      },
+      "hour_2": {
+        "time_text": "21:00",
+        "temp_c": 13,
+        "rain_pct": 10
+      },
+      "hour_3": {
+        "time_text": "22:00",
+        "temp_c": 12,
+        "rain_pct": 30
+      },
+      "hour_4": {
+        "time_text": "23:00",
+        "temp_c": 12,
+        "rain_pct": 60
+      },
+      "hour_5": {
+        "time_text": "00:00",
+        "temp_c": 11,
+        "rain_pct": 70
+      },
+      "hour_6": {
+        "time_text": "01:00",
+        "temp_c": 11,
+        "rain_pct": 65
+      },
+      "day_1": {
+        "name_text": "FRI",
+        "icon": "rain",
+        "range_text": "9 / 15°"
+      },
+      "day_2": {
+        "name_text": "SAT",
+        "icon": "cloud",
+        "range_text": "7 / 18°"
+      },
+      "day_3": {
+        "name_text": "SUN",
+        "icon": "sun",
+        "range_text": "8 / 20°"
+      }
+    }
+  },
+  "Weather-gaps": {
+    "mock_text": "MOCK DATA",
+    "date_text": "Thu 31 Dec",
+    "updated_text": "Updated 19:53",
+    "weather": {
+      "place_text": "LAKE TEKAPO",
+      "icon": "broken",
+      "condition_text": "Broken cloud",
+      "temp_c": 15,
+      "dew_c": 9,
+      "visibility_text": "10+ km",
+      "base_text": "4200 ft",
+      "mslp_hpa": 1016,
+      "from_deg": 310,
+      "speed_kt": 14,
+      "gust_kt": 23,
+      "sunrise_text": "05:57",
+      "sunset_text": "21:27",
+      "soc_at_sunrise_text": "est. 46%",
+      "full_by_text": "est. full by 14:30",
+      "hour_1": {
+        "time_text": "20:00",
+        "temp_c": 14,
+        "rain_pct": 5
+      },
+      "hour_2": {
+        "time_text": "21:00",
+        "temp_c": 13,
+        "rain_pct": 10
+      },
+      "hour_3": {
+        "time_text": "22:00"
+      },
+      "hour_4": {
+        "time_text": "23:00",
+        "temp_c": 12,
+        "rain_pct": 60
+      },
+      "hour_5": {
+        "time_text": "00:00",
+        "temp_c": 11,
+        "rain_pct": 70
+      },
+      "hour_6": {
+        "time_text": "01:00",
+        "temp_c": 11,
+        "rain_pct": 65
+      },
+      "day_1": {
+        "name_text": "FRI",
+        "icon": "rain",
+        "range_text": "9 / 15°"
+      },
+      "day_2": {
+        "name_text": "SAT",
+        "icon": "cloud",
+        "range_text": "7 / 18°"
+      },
+      "day_3": {
+        "name_text": "SUN",
+        "icon": "sun",
+        "range_text": "8 / 20°"
+      },
+      "variable": true,
+      "projection_issue": "Load unavailable"
+    }
+  }
+}

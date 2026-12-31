@@ -24,6 +24,9 @@ log = logging.getLogger(__name__)
 URL = "https://api.open-meteo.com/v1/forecast"
 HOURLY = "temperature_2m,precipitation_probability,weather_code,global_tilted_irradiance,wind_gusts_10m"
 DAILY = "temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max"
+# Current conditions: Open-Meteo's model values for the van's position (not a station).
+CURRENT = ("temperature_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m,wind_gusts_10m,"
+           "dew_point_2m,pressure_msl,visibility")
 
 
 def last_position(store: StateStore) -> Optional[tuple[float, float]]:
@@ -44,7 +47,8 @@ def load_cache(store: StateStore, path: Path) -> None:
 async def fetch(client: httpx.AsyncClient, lat: float, lon: float, tilt: float, azimuth: float) -> dict[str, Any]:
     response = await client.get(URL, params={
         "latitude": round(lat, 3), "longitude": round(lon, 3),
-        "hourly": HOURLY, "daily": DAILY, "timezone": "auto", "forecast_days": 4,
+        "hourly": HOURLY, "daily": DAILY, "current": CURRENT, "wind_speed_unit": "kn",
+        "timezone": "auto", "forecast_days": 4,
         "tilt": tilt, "azimuth": azimuth,
     })
     response.raise_for_status()
@@ -52,7 +56,7 @@ async def fetch(client: httpx.AsyncClient, lat: float, lon: float, tilt: float, 
     return {
         "lat": body.get("latitude"), "lon": body.get("longitude"),
         "utc_offset_s": body.get("utc_offset_seconds"),
-        "hourly": body["hourly"], "daily": body["daily"],
+        "hourly": body["hourly"], "daily": body["daily"], "current": body.get("current") or {},
     }
 
 
@@ -97,8 +101,15 @@ def mock_forecast(now: float, lat: float, lon: float) -> dict[str, Any]:
         gti.append(round(950 * sun * (1 - 0.75 * cloud)))
         gusts.append(round(18 + 20 * cloud))
     dates = [(midnight + timedelta(days=d)).strftime("%Y-%m-%d") for d in range(4)]
+    hour = int((now - midnight.replace(tzinfo=local.tzinfo).timestamp()) // 3600)
     return {
         "lat": lat, "lon": lon, "utc_offset_s": offset,
+        "current": {
+            "time": times[hour], "temperature_2m": temps[hour], "weather_code": codes[hour],
+            "is_day": int(6 <= hour % 24 <= 21), "wind_speed_10m": 14.0, "wind_direction_10m": 310,
+            "wind_gusts_10m": 23.0, "dew_point_2m": round(temps[hour] - 5, 1), "pressure_msl": 1016.2,
+            "visibility": 24140.0,
+        },
         "hourly": {
             "time": times, "temperature_2m": temps, "precipitation_probability": rain,
             "weather_code": codes, "global_tilted_irradiance": gti, "wind_gusts_10m": gusts,

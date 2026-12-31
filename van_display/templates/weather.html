@@ -1,84 +1,163 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>Canter • Weather • {{ date_text }} {{ time_text }}</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=800,initial-scale=1"><title>Canter • Weather • {{ date_text }} {{ time_text }}</title>
 <style>
 html, body { width:800px; height:480px; overflow:hidden; margin:0; }
 body { background:#fff; color:#000; -webkit-font-smoothing:none; }
 svg { display:block; }
-text { font-family:"JetBrains Mono","DejaVu Sans Mono",monospace; font-weight:700; fill:#000; font-variant-ligatures:none; }
-.line { fill:none; stroke:#000; stroke-width:2; }
-.mid { text-anchor:middle; } .end { text-anchor:end; }
-.opt:empty, .opt:empty + .back { display:none; }
-.agebar, .agetext { display:none; }
-.stale .agebar, .stale .agetext { display:inline; }
-.stale .legend { display:none; }
-.stale .value { font-style:italic; }
-.agetext { fill:#fff; }
-</style>
-</head>
-<body>
-<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480">
+</style></head><body>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="800" height="480" viewBox="0 0 800 480" role="img" aria-label="Local conditions, six-hour forecast and battery outlook" font-family="JetBrains Mono,DejaVu Sans Mono,monospace" font-weight="700" fill="#000">
+<defs>
+<g id="wx-sun"><circle r="10" stroke="#000" stroke-width="3" fill="#fff"/>
+<path d="M0 -20V-14M0 14V20M-20 0H-14M14 0H20M-14 -14L-10 -10M10 10L14 14M-14 14L-10 10M10 -10L14 -14" stroke="#000" stroke-width="3"/></g>
+<g id="wx-cloud"><path fill="#fff" stroke="#000" stroke-width="3" d="M-12 9A8 8 0 0 1 -11 -7A12 12 0 0 1 12 -5A7 7 0 0 1 12 9Z"/></g>
+<g id="wx-broken"><use xlink:href="#wx-sun" x="-7" y="-6"/><use xlink:href="#wx-cloud" x="4" y="6"/></g>
+<g id="wx-rain"><use xlink:href="#wx-cloud" y="-3"/><path stroke="#000" stroke-width="3" d="M-8 10l-4 7M2 10l-4 7M12 10l-4 7"/></g>
+<g id="wx-fog"><path stroke="#000" stroke-width="3" d="M-16 -9H16M-21 0H21M-16 9H16"/></g>
+<g id="wx-snow"><path stroke="#000" stroke-width="3" d="M0 -20V20M-17 -10L17 10M17 -10L-17 10M-6 -15L0 -10L6 -15M-6 15L0 10L6 15M-16 2L-9 5L-10 13M16 2L9 5L10 13M-16 -2L-9 -5L-10 -13M16 -2L9 -5L10 -13" fill="none"/></g>
+<g id="wx-clear-night"><path stroke="#000" stroke-width="3" fill="#fff" d="M-3 -17A17 17 0 1 0 17 4A16 16 0 0 1 -3 -17Z"/></g>
+<g id="wx-none"></g>
+<g id="wx-horizon"><path stroke="#000" stroke-width="2.5" fill="none" d="M-18 9H18M-12 9A12 12 0 0 1 12 9M-12 -3l-4 -4M12 -3l4 -4M-16 4l-4 -1M16 4l4 -1M-12 14H12"/></g>
+</defs>
 <rect width="800" height="480" fill="#fff"/>
-<!-- Header (shared by all screens) -->
-<path d="M15 10H188L175 41H15Z"/>
-<text x="28" y="33" style="font-size:22px;fill:#fff">WEATHER</text>
-<text x="202" y="32" style="font-size:19px">CANTER</text>
-<text class="mid opt" x="420" y="32" style="font-size:16px">{{ mock_text }}</text>
-<path class="line back" d="M365 13H475V39H365Z"/>
-<text class="end" x="590" y="32" style="font-size:18px">{{ date_text }}</text>
-<path class="line" d="M608 13V39"/>
-<text class="end" x="785" y="33" style="font-size:21px">{{ updated_text }}</text>
-<path d="M14 49.5H786" stroke="#000" stroke-width="3"/>
-
-<g class="{{ weather.class }}">
-<!-- Next six hours: time, temperature, chance of rain -->
-<text class="mid" x="78" y="96" style="font-size:19px">{{ weather.hour_1.time_text }}</text>
-<text class="mid value" x="78" y="151" style="font-size:39px">{{ weather.hour_1.temp_text }}</text>
-<text class="mid value" x="78" y="188" style="font-size:21px">{{ weather.hour_1.rain_text }}</text>
-<text class="mid" x="206" y="96" style="font-size:19px">{{ weather.hour_2.time_text }}</text>
-<text class="mid value" x="206" y="151" style="font-size:39px">{{ weather.hour_2.temp_text }}</text>
-<text class="mid value" x="206" y="188" style="font-size:21px">{{ weather.hour_2.rain_text }}</text>
-<text class="mid" x="334" y="96" style="font-size:19px">{{ weather.hour_3.time_text }}</text>
-<text class="mid value" x="334" y="151" style="font-size:39px">{{ weather.hour_3.temp_text }}</text>
-<text class="mid value" x="334" y="188" style="font-size:21px">{{ weather.hour_3.rain_text }}</text>
-<text class="mid" x="462" y="96" style="font-size:19px">{{ weather.hour_4.time_text }}</text>
-<text class="mid value" x="462" y="151" style="font-size:39px">{{ weather.hour_4.temp_text }}</text>
-<text class="mid value" x="462" y="188" style="font-size:21px">{{ weather.hour_4.rain_text }}</text>
-<text class="mid" x="590" y="96" style="font-size:19px">{{ weather.hour_5.time_text }}</text>
-<text class="mid value" x="590" y="151" style="font-size:39px">{{ weather.hour_5.temp_text }}</text>
-<text class="mid value" x="590" y="188" style="font-size:21px">{{ weather.hour_5.rain_text }}</text>
-<text class="mid" x="718" y="96" style="font-size:19px">{{ weather.hour_6.time_text }}</text>
-<text class="mid value" x="718" y="151" style="font-size:39px">{{ weather.hour_6.temp_text }}</text>
-<text class="mid value" x="718" y="188" style="font-size:21px">{{ weather.hour_6.rain_text }}</text>
-<path class="line" d="M14 218H786 M345 233V409 M14 421H786"/>
-
-<!-- Next three days -->
-<text x="19" y="263" style="font-size:20px">{{ weather.day_1.name_text }}</text>
-<text class="value" x="85" y="263" style="font-size:20px">{{ weather.day_1.summary_text }}</text>
-<text class="end value" x="320" y="263" style="font-size:21px">{{ weather.day_1.range_text }}</text>
-<text x="19" y="328" style="font-size:20px">{{ weather.day_2.name_text }}</text>
-<text class="value" x="85" y="328" style="font-size:20px">{{ weather.day_2.summary_text }}</text>
-<text class="end value" x="320" y="328" style="font-size:21px">{{ weather.day_2.range_text }}</text>
-<text x="19" y="393" style="font-size:20px">{{ weather.day_3.name_text }}</text>
-<text class="value" x="85" y="393" style="font-size:20px">{{ weather.day_3.summary_text }}</text>
-<text class="end value" x="320" y="393" style="font-size:21px">{{ weather.day_3.range_text }}</text>
-
-<!-- Footer. Open-Meteo's licence (CC BY 4.0) needs the credit. -->
-<text class="mid legend" x="400" y="460" style="font-size:16px">°C / rain · Open-Meteo</text>
-<rect class="agebar" x="196" y="440" width="408" height="28"/>
-<text class="agetext mid" x="400" y="460" style="font-size:16px">{{ weather.stale_text }}</text>
+<path d="M14 7H147L134 38H14Z"/>
+<text x="28" y="30" text-anchor="start" font-size="21" fill="#fff">WEATHER</text>
+<text x="157" y="29" text-anchor="start" font-size="19" >{{ weather.place_text }}</text>
+<g opacity="{{ weather.mock_opacity }}">
+<path fill="none" stroke="#000" stroke-width="2" d="M355 10H464V35H355Z" />
+<text x="409" y="29" text-anchor="middle" font-size="16" >{{ mock_text }}</text>
 </g>
-
-<!-- Battery outlook (estimates; the text carries "est.") -->
-<text x="367" y="256" style="font-size:19px">AT SUNRISE</text>
-<text x="364" y="314" style="font-size:49px">{{ weather.soc_at_sunrise_text }}</text>
-<text class="opt" x="368" y="340" style="font-size:16px">{{ weather.soc_at_sunrise_note_text }}</text>
-<text x="368" y="388" style="font-size:26px">{{ weather.full_by_text }}</text>
-
-<text x="16" y="460" style="font-size:21px">{{ weather.sunrise_text }}</text>
-<text class="end" x="785" y="460" style="font-size:21px">{{ weather.sunset_text }}</text>
+<text x="592" y="29" text-anchor="end" font-size="18" >{{ date_text }}</text>
+<text x="786" y="30" text-anchor="end" font-size="21" >{{ updated_text }}</text>
+<path fill="none" stroke="#000" stroke-width="2" d="M606 10V35 M14 44H786" />
+<path fill="none" stroke="#000" stroke-width="2" d="M246 56V181 M535 56V181" />
+<use xlink:href="#wx-{{ weather.icon }}" transform="translate(62 108) scale(1.76)"/>
+<text x="172" y="123" text-anchor="middle" font-size="{{ weather.temp_size }}" >{{ weather.temp_text }}</text>
+<text x="130" y="167" text-anchor="middle" font-size="22" >{{ weather.condition_text }}</text>
+<g transform="translate(319 119)">
+<path fill="none" stroke="#000" stroke-width="3" d="M0 -49V-39" transform="rotate(0)"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M0 -49V-44" transform="rotate(10)"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M0 -49V-44" transform="rotate(20)"/>
+<path fill="none" stroke="#000" stroke-width="3" d="M0 -49V-39" transform="rotate(30)"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M0 -49V-44" transform="rotate(40)"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M0 -49V-44" transform="rotate(50)"/>
+<path fill="none" stroke="#000" stroke-width="3" d="M0 -49V-39" transform="rotate(60)"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M0 -49V-44" transform="rotate(70)"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M0 -49V-44" transform="rotate(80)"/>
+<path fill="none" stroke="#000" stroke-width="3" d="M0 -49V-39" transform="rotate(90)"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M0 -49V-44" transform="rotate(100)"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M0 -49V-44" transform="rotate(110)"/>
+<path fill="none" stroke="#000" stroke-width="3" d="M0 -49V-39" transform="rotate(120)"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M0 -49V-44" transform="rotate(130)"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M0 -49V-44" transform="rotate(140)"/>
+<path fill="none" stroke="#000" stroke-width="3" d="M0 -49V-39" transform="rotate(150)"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M0 -49V-44" transform="rotate(160)"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M0 -49V-44" transform="rotate(170)"/>
+<path fill="none" stroke="#000" stroke-width="3" d="M0 -49V-39" transform="rotate(180)"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M0 -49V-44" transform="rotate(190)"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M0 -49V-44" transform="rotate(200)"/>
+<path fill="none" stroke="#000" stroke-width="3" d="M0 -49V-39" transform="rotate(210)"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M0 -49V-44" transform="rotate(220)"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M0 -49V-44" transform="rotate(230)"/>
+<path fill="none" stroke="#000" stroke-width="3" d="M0 -49V-39" transform="rotate(240)"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M0 -49V-44" transform="rotate(250)"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M0 -49V-44" transform="rotate(260)"/>
+<path fill="none" stroke="#000" stroke-width="3" d="M0 -49V-39" transform="rotate(270)"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M0 -49V-44" transform="rotate(280)"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M0 -49V-44" transform="rotate(290)"/>
+<path fill="none" stroke="#000" stroke-width="3" d="M0 -49V-39" transform="rotate(300)"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M0 -49V-44" transform="rotate(310)"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M0 -49V-44" transform="rotate(320)"/>
+<path fill="none" stroke="#000" stroke-width="3" d="M0 -49V-39" transform="rotate(330)"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M0 -49V-44" transform="rotate(340)"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M0 -49V-44" transform="rotate(350)"/>
+<text x="0" y="-54" text-anchor="middle" font-size="16" >N</text>
+<text x="60" y="6" text-anchor="middle" font-size="16" >E</text>
+<text x="0" y="66" text-anchor="middle" font-size="16" >S</text>
+<text x="-60" y="6" text-anchor="middle" font-size="16" >W</text>
+<g transform="rotate({{ weather.wind_deg }})" opacity="{{ weather.wind_opacity }}">
+<path d="M0 -39L-10 -15L-3 -18V26H3V-18L10 -15Z"/>
+</g>
+<circle r="6" fill="#fff" stroke="#000" stroke-width="3"/>
+</g>
+<text x="397" y="70" text-anchor="start" font-size="16" >WIND FROM</text>
+<text x="397" y="98" text-anchor="start" font-size="23" >{{ weather.from_text }}</text>
+<text x="395" y="143" text-anchor="start" font-size="{{ weather.wind_size }}" >{{ weather.speed_text }}</text>
+<text x="397" y="171" text-anchor="start" font-size="18" >{{ weather.gust_text }}</text>
+<text x="552" y="78" text-anchor="start" font-size="16" >VIS</text>
+<text x="784" y="78" text-anchor="end" font-size="21" >{{ weather.visibility_text }}</text>
+<text x="552" y="109" text-anchor="start" font-size="16" >BASE AGL</text>
+<text x="784" y="109" text-anchor="end" font-size="21" >{{ weather.base_text }}</text>
+<text x="552" y="140" text-anchor="start" font-size="16" >DEW PT</text>
+<text x="784" y="140" text-anchor="end" font-size="21" >{{ weather.dew_text }}</text>
+<text x="552" y="171" text-anchor="start" font-size="16" >MSLP</text>
+<text x="784" y="171" text-anchor="end" font-size="21" >{{ weather.pressure_text }}</text>
+<path fill="none" stroke="#000" stroke-width="3" d="M14 194H786" />
+<path fill="none" stroke="#000" stroke-width="2" d="M220 205V334" stroke-dasharray="2 6"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M333 205V334" stroke-dasharray="2 6"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M446 205V334" stroke-dasharray="2 6"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M559 205V334" stroke-dasharray="2 6"/>
+<path fill="none" stroke="#000" stroke-width="2" d="M672 205V334" stroke-dasharray="2 6"/>
+<text x="15" y="237" text-anchor="start" font-size="18" >TEMP °C</text>
+<!-- Open-Meteo's licence (CC BY 4.0) needs the credit. -->
+<text x="15" y="262" text-anchor="start" font-size="12" >Open-Meteo</text>
+<text x="15" y="297" text-anchor="start" font-size="18" >RAIN</text>
+<text x="15" y="317" text-anchor="start" font-size="16" >CHANCE</text>
+<text x="15" y="357" text-anchor="start" font-size="17" >LOCAL</text>
+<path fill="none" stroke="#000" stroke-width="2" d="M107 332H785" />
+<path fill="none" stroke="#000" stroke-width="3" d="{{ weather.trend_path }}" />
+<text x="164" y="{{ weather.hour_1.label_y }}" text-anchor="middle" font-size="21" >{{ weather.hour_1.temp_text }}</text>
+<circle cx="164" cy="{{ weather.hour_1.dot_y }}" r="{{ weather.hour_1.dot_r }}"/>
+<rect x="139" y="{{ weather.hour_1.rain_y }}" width="50" height="{{ weather.hour_1.rain_height }}"/>
+<text x="164" y="{{ weather.hour_1.rain_label_y }}" text-anchor="middle" font-size="17" >{{ weather.hour_1.rain_text }}</text>
+<text x="164" y="357" text-anchor="middle" font-size="19" >{{ weather.hour_1.time_text }}</text>
+<text x="277" y="{{ weather.hour_2.label_y }}" text-anchor="middle" font-size="21" >{{ weather.hour_2.temp_text }}</text>
+<circle cx="277" cy="{{ weather.hour_2.dot_y }}" r="{{ weather.hour_2.dot_r }}"/>
+<rect x="252" y="{{ weather.hour_2.rain_y }}" width="50" height="{{ weather.hour_2.rain_height }}"/>
+<text x="277" y="{{ weather.hour_2.rain_label_y }}" text-anchor="middle" font-size="17" >{{ weather.hour_2.rain_text }}</text>
+<text x="277" y="357" text-anchor="middle" font-size="19" >{{ weather.hour_2.time_text }}</text>
+<text x="390" y="{{ weather.hour_3.label_y }}" text-anchor="middle" font-size="21" >{{ weather.hour_3.temp_text }}</text>
+<circle cx="390" cy="{{ weather.hour_3.dot_y }}" r="{{ weather.hour_3.dot_r }}"/>
+<rect x="365" y="{{ weather.hour_3.rain_y }}" width="50" height="{{ weather.hour_3.rain_height }}"/>
+<text x="390" y="{{ weather.hour_3.rain_label_y }}" text-anchor="middle" font-size="17" >{{ weather.hour_3.rain_text }}</text>
+<text x="390" y="357" text-anchor="middle" font-size="19" >{{ weather.hour_3.time_text }}</text>
+<text x="503" y="{{ weather.hour_4.label_y }}" text-anchor="middle" font-size="21" >{{ weather.hour_4.temp_text }}</text>
+<circle cx="503" cy="{{ weather.hour_4.dot_y }}" r="{{ weather.hour_4.dot_r }}"/>
+<rect x="478" y="{{ weather.hour_4.rain_y }}" width="50" height="{{ weather.hour_4.rain_height }}"/>
+<text x="503" y="{{ weather.hour_4.rain_label_y }}" text-anchor="middle" font-size="17" >{{ weather.hour_4.rain_text }}</text>
+<text x="503" y="357" text-anchor="middle" font-size="19" >{{ weather.hour_4.time_text }}</text>
+<text x="616" y="{{ weather.hour_5.label_y }}" text-anchor="middle" font-size="21" >{{ weather.hour_5.temp_text }}</text>
+<circle cx="616" cy="{{ weather.hour_5.dot_y }}" r="{{ weather.hour_5.dot_r }}"/>
+<rect x="591" y="{{ weather.hour_5.rain_y }}" width="50" height="{{ weather.hour_5.rain_height }}"/>
+<text x="616" y="{{ weather.hour_5.rain_label_y }}" text-anchor="middle" font-size="17" >{{ weather.hour_5.rain_text }}</text>
+<text x="616" y="357" text-anchor="middle" font-size="19" >{{ weather.hour_5.time_text }}</text>
+<text x="729" y="{{ weather.hour_6.label_y }}" text-anchor="middle" font-size="21" >{{ weather.hour_6.temp_text }}</text>
+<circle cx="729" cy="{{ weather.hour_6.dot_y }}" r="{{ weather.hour_6.dot_r }}"/>
+<rect x="704" y="{{ weather.hour_6.rain_y }}" width="50" height="{{ weather.hour_6.rain_height }}"/>
+<text x="729" y="{{ weather.hour_6.rain_label_y }}" text-anchor="middle" font-size="17" >{{ weather.hour_6.rain_text }}</text>
+<text x="729" y="357" text-anchor="middle" font-size="19" >{{ weather.hour_6.time_text }}</text>
+<path fill="none" stroke="#000" stroke-width="3" d="M14 369H786" />
+<text x="72" y="395" text-anchor="middle" font-size="18" >{{ weather.day_1.name_text }}</text>
+<use xlink:href="#wx-{{ weather.day_1.icon }}" transform="translate(72 424) scale(.88)"/>
+<text x="72" y="467" text-anchor="middle" font-size="18" >{{ weather.day_1.range_text }}</text>
+<text x="196" y="395" text-anchor="middle" font-size="18" >{{ weather.day_2.name_text }}</text>
+<use xlink:href="#wx-{{ weather.day_2.icon }}" transform="translate(196 424) scale(.88)"/>
+<text x="196" y="467" text-anchor="middle" font-size="18" >{{ weather.day_2.range_text }}</text>
+<text x="320" y="395" text-anchor="middle" font-size="18" >{{ weather.day_3.name_text }}</text>
+<use xlink:href="#wx-{{ weather.day_3.icon }}" transform="translate(320 424) scale(.88)"/>
+<text x="320" y="467" text-anchor="middle" font-size="18" >{{ weather.day_3.range_text }}</text>
+<path fill="none" stroke="#000" stroke-width="2" d="M390 380V470 M577 380V470" />
+<use xlink:href="#wx-horizon" x="421" y="401"/>
+<path transform="translate(421 390) scale(1 1)" d="M-2 6H2V0H7L0 -7L-7 0H-2Z"/>
+<text x="453" y="409" text-anchor="start" font-size="25" >{{ weather.sunrise_text }}</text>
+<use xlink:href="#wx-horizon" x="421" y="447"/>
+<path transform="translate(421 436) scale(1 -1)" d="M-2 6H2V0H7L0 -7L-7 0H-2Z"/>
+<text x="453" y="455" text-anchor="start" font-size="25" >{{ weather.sunset_text }}</text>
+<text x="594" y="397" text-anchor="start" font-size="17" >BATT AT SUNRISE</text>
+<text x="592" y="435" text-anchor="start" font-size="31" >{{ weather.soc_at_sunrise_text }}</text>
+<text x="594" y="464" text-anchor="start" font-size="17" >{{ weather.full_by_text }}</text>
+<g opacity="{{ weather.status_opacity }}">
+<rect x="14" y="6" width="579" height="33"/>
+<text x="27" y="29" text-anchor="start" font-size="18" fill="#fff">{{ weather.status_text }}</text>
+</g>
 </svg>
-</body>
-</html>
+</body></html>
