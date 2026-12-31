@@ -2,9 +2,10 @@
 
 - ``to_grey4``: exactly four grey levels (0, 85, 170, 255), no dithering, so text stays
   crisp. This is the master image, served at /screen/<name>.png.
-- ``to_mono``: 1-bit, black and white. Pure black and white pixels stay exactly as they
-  are; only grey areas are dithered (Floyd–Steinberg). ESPHome can't drive the E1001
-  panel in 4-grey mode yet, so the display fetches this one (?depth=1).
+- ``to_mono``: 1-bit, black and white, thresholded at 50% (so #555 -> black, #aaa ->
+  white). A threshold keeps text edges crisp, where dithering speckled them, and it
+  matches the designer's proofs. ESPHome can't drive the E1001 panel in 4-grey mode yet,
+  so the display fetches this one (?depth=1).
 """
 from __future__ import annotations
 
@@ -31,7 +32,7 @@ def to_grey4(image: Image.Image) -> Image.Image:
 
 
 def to_mono(grey4: Image.Image) -> Image.Image:
-    return grey4.convert("L").convert("1", dither=Image.Dither.FLOYDSTEINBERG)
+    return grey4.convert("L").point(lambda v: 255 if v >= 128 else 0).convert("1", dither=Image.Dither.NONE)
 
 
 def png_bytes(image: Image.Image) -> bytes:

@@ -8,6 +8,7 @@ and the browser is restarted on the next attempt.
 from __future__ import annotations
 
 import asyncio
+import base64
 import io
 import logging
 import os
@@ -15,6 +16,7 @@ import subprocess
 import tempfile
 import time
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, Optional
 
@@ -37,9 +39,34 @@ def template_env() -> Environment:
     return Environment(loader=FileSystemLoader(TEMPLATE_DIR), autoescape=True, undefined=StrictUndefined)
 
 
+FONT_DIR = TEMPLATE_DIR / "fonts"
+# Bundled fonts: file -> (CSS family, weight). Templates just name the family.
+FONTS = {"JetBrainsMono-Bold.ttf": ("JetBrains Mono", 700)}
+
+
+@lru_cache(maxsize=1)
+def font_css() -> str:
+    """@font-face rules with the font files inlined, so rendering never needs a file path
+    or the network (pages are loaded with set_content, which has no base URL)."""
+    rules = []
+    for filename, (family, weight) in FONTS.items():
+        path = FONT_DIR / filename
+        if path.exists():
+            data = base64.b64encode(path.read_bytes()).decode("ascii")
+            rules.append(
+                f'@font-face{{font-family:"{family}";font-weight:{weight};font-style:normal;'
+                f'src:url(data:font/ttf;base64,{data}) format("truetype");}}'
+            )
+    return "<style>" + "".join(rules) + "</style>" if rules else ""
+
+
 def render_html(name: str, fields: dict[str, Any], env: Optional[Environment] = None) -> str:
     env = env or template_env()
-    return env.get_template(f"{name}.html").render(**fields)
+    html = env.get_template(f"{name}.html").render(**fields)
+    head_end = html.lower().find("</head>")
+    if head_end != -1:
+        html = html[:head_end] + font_css() + html[head_end:]
+    return html
 
 
 @dataclass
@@ -96,6 +123,7 @@ class PlaywrightBackend:
     async def screenshot(self, html: str) -> bytes:
         page = await self._ensure()
         await page.set_content(html, wait_until="load")
+        await page.evaluate("document.fonts.ready.then(() => true)")  # embedded font decoded
         return await page.screenshot(clip={"x": 0, "y": 0, "width": WIDTH, "height": HEIGHT})
 
     async def close(self) -> None:
@@ -122,6 +150,7 @@ class CliBackend:
             cmd = [
                 self.executable, "--headless=new", *CHROMIUM_ARGS,
                 f"--user-data-dir={tmp}/profile", f"--window-size={WIDTH},{HEIGHT}",
+                "--virtual-time-budget=3000",  # let the embedded font load first
                 f"--screenshot={out}", page.as_uri(),
             ]
             proc = await asyncio.create_subprocess_exec(*cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

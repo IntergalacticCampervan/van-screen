@@ -182,7 +182,7 @@ The firmware is [firmware/van-display.yaml](firmware/van-display.yaml), for ESPH
 
 **4 greys.** ESPHome can't yet drive the E1001 panel in 4-grey mode; its only 4-grey
 model is for a different Seeed panel. So the display fetches `?depth=1`: the same image,
-with pure black and white kept exactly and only the grey areas dithered. When ESPHome
+cut to pure black and white at 50%, which keeps text crisp. When ESPHome
 adds 4-grey support for this panel, switch the URL to the plain PNG and the image `type`
 to `GRAYSCALE`.
 

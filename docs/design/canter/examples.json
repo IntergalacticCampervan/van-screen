@@ -1,0 +1,506 @@
+{
+  "A": {
+    "date_text": "Thu 31 Dec",
+    "time_text": "15:10",
+    "updated_text": "Updated 15:10",
+    "mock_text": "",
+    "battery": {
+      "soc_text": "91%",
+      "voltage_text": "13.42 V",
+      "current_text": "+6.8 A",
+      "power_text": "+91 W",
+      "flow_text": "Charging",
+      "consumed_text": "18.0 Ah used",
+      "starter_text": "Starter 12.62 V",
+      "time_remaining_text": "",
+      "alarm_text": "",
+      "class": "",
+      "stale_text": "",
+      "status_text": "OK",
+      "soc_pct": 91
+    },
+    "solar": {
+      "power_text": "182 W",
+      "current_text": "13.1 A",
+      "yield_today_text": "0.84 kWh today",
+      "charge_state_text": "Absorption",
+      "error_text": "",
+      "class": "",
+      "stale_text": "",
+      "status_text": "OK"
+    },
+    "alternator": {
+      "current_text": "—",
+      "reason_text": "Engine off",
+      "class": "inactive"
+    },
+    "van": {
+      "fix_text": "GPS fix",
+      "position_text": "-44.0040, 170.4770",
+      "altitude_text": "712 m",
+      "camera_text": "Camera on",
+      "tunnel_text": "Stream online",
+      "gps_class": "",
+      "gps_stale_text": "",
+      "stream_class": "",
+      "stream_stale_text": "",
+      "gps_status_text": "OK",
+      "stream_status_text": "OK"
+    },
+    "starlink": {
+      "state_text": "Online",
+      "download_text": "142 Mb/s",
+      "upload_text": "18 Mb/s",
+      "class": "",
+      "age_text": ""
+    }
+  },
+  "B": {
+    "date_text": "Thu 31 Dec",
+    "time_text": "19:53",
+    "updated_text": "Updated 19:53",
+    "mock_text": "",
+    "battery": {
+      "soc_text": "82%",
+      "voltage_text": "13.39 V",
+      "current_text": "+38.9 A",
+      "power_text": "+520 W",
+      "flow_text": "Charging",
+      "consumed_text": "36.0 Ah used",
+      "starter_text": "Starter 14.05 V",
+      "time_remaining_text": "",
+      "alarm_text": "",
+      "class": "",
+      "stale_text": "",
+      "status_text": "OK",
+      "soc_pct": 82
+    },
+    "solar": {
+      "power_text": "274 W",
+      "current_text": "19.9 A",
+      "yield_today_text": "0.42 kWh today",
+      "charge_state_text": "Bulk",
+      "error_text": "",
+      "class": "",
+      "stale_text": "",
+      "status_text": "OK"
+    },
+    "alternator": {
+      "current_text": "at least 19.0 A",
+      "reason_text": "",
+      "class": ""
+    },
+    "van": {
+      "fix_text": "GPS fix",
+      "position_text": "-44.0037, 170.4774",
+      "altitude_text": "",
+      "camera_text": "Camera on",
+      "tunnel_text": "Stream online",
+      "gps_class": "",
+      "gps_stale_text": "",
+      "stream_class": "",
+      "stream_stale_text": "",
+      "gps_status_text": "OK",
+      "stream_status_text": "OK"
+    },
+    "starlink": {
+      "state_text": "Online",
+      "download_text": "76 Mb/s",
+      "upload_text": "9 Mb/s",
+      "class": "",
+      "age_text": ""
+    }
+  },
+  "C": {
+    "date_text": "Thu 31 Dec",
+    "time_text": "22:30",
+    "updated_text": "Updated 22:30",
+    "mock_text": "",
+    "battery": {
+      "soc_text": "64%",
+      "voltage_text": "13.18 V",
+      "current_text": "−5.3 A",
+      "power_text": "−70 W",
+      "flow_text": "Discharging",
+      "consumed_text": "72.0 Ah used",
+      "starter_text": "Starter 12.60 V",
+      "time_remaining_text": "est. 1 d 6 h left",
+      "alarm_text": "",
+      "class": "",
+      "stale_text": "",
+      "status_text": "OK",
+      "soc_pct": 64
+    },
+    "solar": {
+      "power_text": "0 W",
+      "current_text": "0.0 A",
+      "yield_today_text": "1.12 kWh today",
+      "charge_state_text": "Off",
+      "error_text": "",
+      "class": "",
+      "stale_text": "",
+      "status_text": "OK"
+    },
+    "alternator": {
+      "current_text": "—",
+      "reason_text": "Engine off",
+      "class": "inactive"
+    },
+    "van": {
+      "fix_text": "GPS fix",
+      "position_text": "",
+      "altitude_text": "",
+      "camera_text": "Camera on",
+      "tunnel_text": "Stream offline",
+      "gps_class": "",
+      "gps_stale_text": "",
+      "stream_class": "",
+      "stream_stale_text": "",
+      "gps_status_text": "OK",
+      "stream_status_text": "OK"
+    },
+    "starlink": {
+      "state_text": "Offline",
+      "download_text": "—",
+      "upload_text": "—",
+      "class": "",
+      "age_text": ""
+    }
+  },
+  "D": {
+    "date_text": "Thu 31 Dec",
+    "time_text": "17:01",
+    "updated_text": "Updated 17:01",
+    "mock_text": "",
+    "battery": {
+      "soc_text": "82%",
+      "voltage_text": "",
+      "current_text": "−45.3 A",
+      "power_text": "−591 W",
+      "flow_text": "Discharging",
+      "consumed_text": "",
+      "starter_text": "",
+      "time_remaining_text": "est. 3 h 37 m left",
+      "alarm_text": "",
+      "class": "",
+      "stale_text": "",
+      "status_text": "OK",
+      "soc_pct": 82
+    },
+    "solar": {
+      "power_text": "286 W",
+      "current_text": "",
+      "yield_today_text": "",
+      "charge_state_text": "Bulk",
+      "error_text": "",
+      "class": "stale",
+      "stale_text": "Data from 16:51 (10 min old)",
+      "status_text": "stale"
+    },
+    "alternator": {
+      "current_text": "—",
+      "reason_text": "Solar data stale",
+      "class": "inactive"
+    },
+    "van": {
+      "fix_text": "",
+      "position_text": "",
+      "altitude_text": "",
+      "camera_text": "",
+      "tunnel_text": "",
+      "gps_class": "stale",
+      "gps_stale_text": "Data from 16:51 (10 min old)",
+      "stream_class": "stale",
+      "stream_stale_text": "Data from 16:51 (10 min old)",
+      "gps_status_text": "stale",
+      "stream_status_text": "stale"
+    },
+    "starlink": {
+      "state_text": "Online",
+      "download_text": "65 Mb/s",
+      "upload_text": "7 Mb/s",
+      "class": "stale",
+      "age_text": "10m old"
+    }
+  },
+  "E": {
+    "date_text": "Thu 31 Dec",
+    "time_text": "04:21",
+    "updated_text": "Updated 04:21",
+    "mock_text": "",
+    "battery": {
+      "soc_text": "9%",
+      "voltage_text": "12.71 V",
+      "current_text": "−4.1 A",
+      "power_text": "−52 W",
+      "flow_text": "Discharging",
+      "consumed_text": "182.0 Ah used",
+      "starter_text": "",
+      "time_remaining_text": "est. 4 h 25 m left",
+      "alarm_text": "Low soc",
+      "class": "",
+      "stale_text": "",
+      "status_text": "OK",
+      "soc_pct": 9
+    },
+    "solar": {
+      "power_text": "0 W",
+      "current_text": "",
+      "yield_today_text": "",
+      "charge_state_text": "Off",
+      "error_text": "",
+      "class": "",
+      "stale_text": "",
+      "status_text": "OK"
+    },
+    "alternator": {
+      "current_text": "—",
+      "reason_text": "Engine off",
+      "class": "inactive"
+    },
+    "van": {
+      "fix_text": "",
+      "position_text": "",
+      "altitude_text": "",
+      "camera_text": "",
+      "tunnel_text": "",
+      "gps_class": "",
+      "gps_stale_text": "",
+      "stream_class": "",
+      "stream_stale_text": "",
+      "gps_status_text": "OK",
+      "stream_status_text": "OK"
+    },
+    "starlink": {
+      "state_text": "Offline",
+      "download_text": "—",
+      "upload_text": "—",
+      "class": "",
+      "age_text": ""
+    }
+  },
+  "F": {
+    "date_text": "Thu 31 Dec",
+    "time_text": "08:36",
+    "updated_text": "Updated 08:36",
+    "mock_text": "",
+    "battery": {
+      "soc_text": "—",
+      "voltage_text": "—",
+      "current_text": "—",
+      "power_text": "—",
+      "flow_text": "—",
+      "consumed_text": "—",
+      "starter_text": "",
+      "time_remaining_text": "",
+      "alarm_text": "",
+      "class": "disabled",
+      "stale_text": "Not set up",
+      "status_text": "off",
+      "soc_pct": 0
+    },
+    "solar": {
+      "power_text": "—",
+      "current_text": "—",
+      "yield_today_text": "—",
+      "charge_state_text": "—",
+      "error_text": "",
+      "class": "disabled",
+      "stale_text": "Not set up",
+      "status_text": "off"
+    },
+    "alternator": {
+      "current_text": "—",
+      "reason_text": "No battery data",
+      "class": "inactive"
+    },
+    "van": {
+      "fix_text": "GPS unavailable",
+      "position_text": "",
+      "altitude_text": "",
+      "camera_text": "",
+      "tunnel_text": "",
+      "gps_class": "stale",
+      "gps_stale_text": "No data yet",
+      "stream_class": "",
+      "stream_stale_text": "",
+      "gps_status_text": "waiting",
+      "stream_status_text": "OK"
+    },
+    "starlink": {
+      "state_text": "Not set up",
+      "download_text": "—",
+      "upload_text": "—",
+      "class": "disabled",
+      "age_text": ""
+    }
+  },
+  "G": {
+    "date_text": "Wed 30 Sep",
+    "time_text": "17:01",
+    "updated_text": "Updated 17:01",
+    "mock_text": "MOCK DATA",
+    "battery": {
+      "soc_text": "100%",
+      "voltage_text": "13.39 V",
+      "current_text": "−45.3 A",
+      "power_text": "−591 W",
+      "flow_text": "Discharging",
+      "consumed_text": "182.0 Ah used",
+      "starter_text": "Starter 14.05 V",
+      "time_remaining_text": "est. 20 h 10 m left",
+      "alarm_text": "Low voltage",
+      "class": "stale",
+      "stale_text": "Data from 16:51 (10 min old)",
+      "status_text": "stale",
+      "soc_pct": 100
+    },
+    "solar": {
+      "power_text": "286 W",
+      "current_text": "19.9 A",
+      "yield_today_text": "1.12 kWh today",
+      "charge_state_text": "Absorption",
+      "error_text": "Battery voltage too high",
+      "class": "stale",
+      "stale_text": "Data from 16:51 (10 min old)",
+      "status_text": "stale"
+    },
+    "alternator": {
+      "current_text": "—",
+      "reason_text": "Waiting for readings",
+      "class": "inactive"
+    },
+    "van": {
+      "fix_text": "GPS unavailable",
+      "position_text": "-44.0037, 170.4774",
+      "altitude_text": "712 m",
+      "camera_text": "Camera off",
+      "tunnel_text": "Stream unknown",
+      "gps_class": "stale",
+      "gps_stale_text": "Data from 16:51 (10 min old)",
+      "stream_class": "stale",
+      "stream_stale_text": "Data from 16:51 (10 min old)",
+      "gps_status_text": "waiting",
+      "stream_status_text": "stale"
+    },
+    "starlink": {
+      "state_text": "Online",
+      "download_text": "999 Mb/s",
+      "upload_text": "999 Mb/s",
+      "class": "stale",
+      "age_text": "10m old"
+    }
+  },
+  "H": {
+    "date_text": "Thu 31 Dec",
+    "time_text": "19:53",
+    "updated_text": "Updated 19:53",
+    "mock_text": "MOCK DATA",
+    "battery": {
+      "soc_text": "82%",
+      "voltage_text": "13.39 V",
+      "current_text": "+26.0 A",
+      "power_text": "+348 W",
+      "flow_text": "Charging",
+      "consumed_text": "36.0 Ah used",
+      "starter_text": "Starter 14.05 V",
+      "time_remaining_text": "",
+      "alarm_text": "",
+      "class": "",
+      "stale_text": "",
+      "status_text": "OK",
+      "soc_pct": 82
+    },
+    "solar": {
+      "power_text": "250 W",
+      "current_text": "15.0 A",
+      "yield_today_text": "0.42 kWh today",
+      "charge_state_text": "Bulk",
+      "error_text": "",
+      "class": "",
+      "stale_text": "",
+      "status_text": "OK"
+    },
+    "alternator": {
+      "current_text": "at least 11.0 A",
+      "reason_text": "",
+      "class": ""
+    },
+    "van": {
+      "fix_text": "GPS fix",
+      "position_text": "-44.0037, 170.4774",
+      "altitude_text": "712 m",
+      "camera_text": "Camera on",
+      "tunnel_text": "Stream online",
+      "gps_class": "",
+      "gps_stale_text": "",
+      "stream_class": "",
+      "stream_stale_text": "",
+      "gps_status_text": "OK",
+      "stream_status_text": "OK"
+    },
+    "starlink": {
+      "state_text": "Online",
+      "download_text": "87 Mb/s",
+      "upload_text": "12 Mb/s",
+      "class": "",
+      "age_text": ""
+    }
+  },
+  "I": {
+    "date_text": "Thu 31 Dec",
+    "time_text": "22:30",
+    "updated_text": "Updated 22:30",
+    "mock_text": "MOCK DATA",
+    "battery": {
+      "soc_text": "64%",
+      "voltage_text": "13.18 V",
+      "current_text": "0.0 A",
+      "power_text": "0 W",
+      "flow_text": "Idle",
+      "consumed_text": "72.0 Ah used",
+      "starter_text": "Starter 12.60 V",
+      "time_remaining_text": "",
+      "alarm_text": "",
+      "class": "",
+      "stale_text": "",
+      "status_text": "OK",
+      "soc_pct": 64
+    },
+    "solar": {
+      "power_text": "0 W",
+      "current_text": "0.0 A",
+      "yield_today_text": "1.12 kWh today",
+      "charge_state_text": "Off",
+      "error_text": "",
+      "class": "",
+      "stale_text": "",
+      "status_text": "OK"
+    },
+    "alternator": {
+      "current_text": "—",
+      "reason_text": "Engine off",
+      "class": "inactive"
+    },
+    "van": {
+      "fix_text": "GPS fix",
+      "position_text": "",
+      "altitude_text": "",
+      "camera_text": "Camera on",
+      "tunnel_text": "Stream offline",
+      "gps_class": "",
+      "gps_stale_text": "",
+      "stream_class": "",
+      "stream_stale_text": "",
+      "gps_status_text": "OK",
+      "stream_status_text": "OK"
+    },
+    "starlink": {
+      "state_text": "Online",
+      "download_text": "0 Mb/s",
+      "upload_text": "0 Mb/s",
+      "class": "",
+      "age_text": ""
+    }
+  }
+}

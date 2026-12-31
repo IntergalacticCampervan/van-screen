@@ -11,13 +11,16 @@ below is already formatted, including its units, signs and labels.
 - Exactly **800 × 480 px**, white background.
 - **Four greys:** `#000`, `#555`, `#aaa`, `#fff`. Other colours are rounded to the nearest of these.
 - **Today the display shows black and white only.** ESPHome can't yet drive this panel in
-  grey, so the image it shows is dithered to 1-bit. Keep **text and thin lines pure
-  black**; use the greys only for larger fills such as bars and backgrounds.
-- **Fonts:** DejaVu Sans is installed on the Pi. To use another font, put the file in
-  `van_display/templates/` and load it with `@font-face`. Never load fonts from the
+  grey, so the image it shows is cut to 1-bit at 50%: `#555` becomes black and `#aaa`
+  white. Design in pure black and white, as the current Home does.
+- **Fonts:** the current design uses **JetBrains Mono Bold**, bundled in
+  `van_display/templates/fonts/` (Open Font License). The renderer embeds each bundled
+  font into every page, so templates just name the family
+  (`font-family: "JetBrains Mono"`). To add a font, put the `.ttf` in that folder and
+  register it in `FONTS` in `van_display/render/renderer.py`. Never load fonts from the
   internet: the screens must work offline.
-- `base.css` holds shared styles. A template pulls it in with `{% include "base.css" %}`
-  inside its `<style>`.
+- **Design source:** the approved Home design (proofs, the Trip mock, and planned-screen
+  references) is in `docs/design/canter/`.
 
 ## Conventions
 
@@ -98,11 +101,35 @@ It's only shown while the starter battery voltage says the engine is charging.
 
 | Field | Example | Notes |
 |---|---|---|
-| `alternator.power_text` | `at least 180 W` | `—` when there's no estimate |
+| `alternator.power_text` | `at least 180 W` | `—` when there's no estimate. Not used by the current Home design |
 | `alternator.current_text` | `at least 13.6 A` | `—` when there's no estimate |
-| `alternator.reason_text` | `Engine off` / `Not charging` / `Solar data stale` | Why there's no estimate. Empty when there is one. Optional |
-| `alternator.note_text` | `Estimate: van loads hide some charging` | Keep this somewhere near the number |
+| `alternator.reason_text` | `Engine off` / `Not charging` / `Solar data stale` | Why there's no estimate. Empty when there is one. Optional. Home's CSS draws the pipe as idle for exactly `Engine off` and `Not charging` |
+| `alternator.note_text` | `Estimate: van loads hide some charging` | Not used by the current Home design, which relies on "at least" in the figure |
 | `alternator.class` | `""` / `inactive` | |
+
+### House load (estimate): `load.*`
+
+There's no load meter. While the engine is off, and only if solar is the van's sole
+possible charger (`VD_LOAD_ESTIMATE=true`), the load is worked out as solar charge
+current minus battery current. Otherwise it's `—`.
+
+| Field | Example | Notes |
+|---|---|---|
+| `load.current_text` | `est. 6.3 A` / `est. 0.0 A` / `—` | Always prefixed `est.` when shown. The Home CSS keys on these exact strings (`est. 0.0 A` means idle, `—` means unknown) |
+
+### Starlink: `starlink.*`
+
+There's no Starlink collector yet, so today these are always the "Not set up" values.
+When there is one, the rates will be the latest *measured* results (no speed test is run
+for a render).
+
+| Field | Example | Notes |
+|---|---|---|
+| `starlink.state_text` | `Online` / `Offline` / `Unknown` / `Not set up` | Home's CSS keys on `Offline` |
+| `starlink.class` | `""` / `stale` / `disabled` | |
+| `starlink.download_text` | `87 Mb/s` / `0 Mb/s` / `—` | Measured download rate. Eight characters at most |
+| `starlink.upload_text` | `12 Mb/s` / `—` | Measured upload rate |
+| `starlink.age_text` | `10m old` | Only when stale. Seven characters at most |
 
 ### Van status: `van.*`
 

@@ -1,82 +1,252 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=800, initial-scale=1">
+<title>Canter • Power • {{ date_text }} {{ time_text }}</title>
 <style>
-{% include "base.css" %}
-header { display: flex; justify-content: space-between; align-items: baseline; height: 44px; padding: 8px 16px 0; border-bottom: 3px solid #000; }
-header .when { font-size: 24px; font-weight: bold; }
-main { display: grid; grid-template-columns: 430px 1fr; height: 344px; }
-section { padding: 12px 16px; }
-.battery { border-right: 3px solid #000; }
-.bar { height: 26px; border: 3px solid #000; margin: 8px 0 10px; }
-.bar div { height: 100%; background: #555; }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; }
-.solar { border-bottom: 3px solid #000; height: 172px; }
-.alternator.inactive .mid { font-size: 24px; }
-footer { display: grid; grid-template-columns: 1.3fr 1fr 1fr; height: 92px; border-top: 3px solid #000; }
-footer section { padding: 6px 16px; font-size: 18px; }
-footer section + section { border-left: 3px solid #000; }
-footer .sources .small { font-size: 14px; }
-footer .stale-note { font-size: 13px; padding: 1px 4px; }
+html, body { width:800px; height:480px; overflow:hidden; margin:0; }
+body { background:#fff; color:#000; -webkit-font-smoothing:none; }
+svg { display:block; }
+text { font-family:"JetBrains Mono","DejaVu Sans Mono",monospace; font-size:16px; font-weight:700; font-variant-ligatures:none; fill:#000; }
+.w { fill:none; stroke:#000; stroke-width:2; stroke-linejoin:round; }
+.skin { fill:#fff; stroke:#000; stroke-width:3; stroke-linejoin:round; }
+.b { stroke:#000; stroke-width:3; fill:none; }
+/* A zero transfer rate is independent of satellite reachability. */
+.camera-on, .camera-off, .fix-good { display:none; }
+.stream[data-watch="Stream online"]:not(.stale):not(.disabled) .camera-on,
+.stream[data-watch="Stream offline"]:not(.stale):not(.disabled) .camera-off,
+.gps[data-fix="GPS fix"]:not(.stale):not(.disabled) .fix-good { display:inline; }
+.module:not(.stale):not(.disabled) .content { transform:translate(0px,12px); }
+.reverse { fill:none; stroke:#fff; stroke-width:3; }
+.sat .rate { font-size:16px; }
+.sat .unlinked, .sat.disabled .rates, .sat[data-state="Offline"]:not(.stale) .rates { display:none; }
+.sat.disabled .unlinked, .sat[data-state="Offline"]:not(.stale) .unlinked { display:inline; }
+.white { fill:#fff; }
+.mid { text-anchor:middle; }
+.end { text-anchor:end; }
+.info { font-size:18px; }
+.read { font-size:21px; }
+.big { font-size:28px; }
+
+.soc { font-size:80px; letter-spacing:-4px; }
+.opt:empty, .opt:empty + .back, .opt:empty + .back + .notice, .missing,
+.agebar, .direction, .arrow, .dry, .alt .opt:not(:empty) + .altamps { display:none; }
+.value:empty + .missing, .stale .agebar,
+[data-flow="Charging"] .up, [data-flow="Discharging"] .down { display:inline; }
+.stale .age, .notice { fill:#fff; }
+.pipe { fill:none; stroke:#000; stroke-width:8; stroke-linejoin:round; }
+.pipe.tree { stroke-width:6; }
+.dry.tree { stroke-width:2; }
+.dry { fill:none; stroke:#fff; stroke-width:4; stroke-linejoin:round; }
+.arrow { fill:#000; }
+.pv .cells { fill:#000; }
+.pv .grid { stroke:#fff; }
+.pv .arrow, .alt .arrow, .load .arrow { display:inline; }
+/* Outlined = confirmed idle. Broken = no reliable reading. */
+.alt[data-amps="0.0 A"] .dry, .alt[data-amps="0 A"] .dry,
+.pv[data-current="0.0 A"] .dry, .pv[data-current="0 A"] .dry,
+.alt[data-reason="Engine off"] .dry, .alt[data-reason="Not charging"] .dry,
+.load[data-load="0 A"] .dry, .load[data-load="0.0 A"] .dry, .load[data-load="est. 0.0 A"] .dry { display:inline; }
+.alt[data-amps="0.0 A"] .arrow, .alt[data-amps="0 A"] .arrow,
+.pv[data-current="0.0 A"] .arrow, .pv[data-current="0 A"] .arrow,
+.alt.inactive .arrow, .alt[data-amps="—"] .arrow, .alt[data-amps=""] .arrow,
+.load[data-load="0 A"] .arrow, .load[data-load="0.0 A"] .arrow, .load[data-load="est. 0.0 A"] .arrow { display:none; }
+.pv[data-watts="0 W"] .cells, .pv[data-watts="0.0 W"] .cells,
+.pv[data-watts="—"] .cells, .pv[data-watts=""] .cells,
+.pv.stale .cells, .pv.disabled .cells, .pv:not([data-error=""]) .cells { fill:#fff; }
+.pv[data-watts="0 W"] .grid, .pv[data-watts="0.0 W"] .grid,
+.pv[data-watts="—"] .grid, .pv[data-watts=""] .grid,
+.pv.stale .grid, .pv.disabled .grid, .pv:not([data-error=""]) .grid { stroke:#000; }
+.pv.stale .pipe, .pv.disabled .pipe, .pv:not([data-error=""]) .pipe,
+.pv[data-current="—"] .pipe, .pv[data-current=""] .pipe,
+.alt:not([data-reason="Engine off"]):not([data-reason="Not charging"])[data-amps="—"] .pipe,
+.alt:not([data-reason="Engine off"]):not([data-reason="Not charging"])[data-amps=""] .pipe,
+.load[data-load="—"] .pipe, .load[data-load=""] .pipe { stroke-width:3; stroke-dasharray:7 5; }
+.pv.stale .dry, .pv.disabled .dry, .pv:not([data-error=""]) .dry,
+.pv.stale .arrow, .pv.disabled .arrow, .pv:not([data-error=""]) .arrow,
+.pv[data-current="—"] .arrow, .pv[data-current=""] .arrow,
+.load[data-load="—"] .arrow, .load[data-load=""] .arrow { display:none; }
 </style>
 </head>
 <body>
-<header>
-  <span class="when">{{ date_text }} · {{ time_text }}</span>
-  <span><span class="badge opt">{{ mock_text }}</span> <span class="small">{{ updated_text }}</span></span>
-</header>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="800" height="480" viewBox="0 0 800 480" role="img" aria-label="Canter electrical system">
+<defs>
+  <g id="wheel" class="w">
+    <circle class="skin" r="41"/><circle r="25"/><circle r="7"/>
+  </g>
+  <path id="pv-run" d="M462 89H487V260"/>
+  <path id="alt-run" d="M156 278L162 284H419"/>
+  <path id="branches" d="M144 145H465 M320 145V190 M320 235L307 248H49"/>
+  <path id="load-run" d="M419 266H320V220"/>
+</defs>
+<rect width="800" height="480" class="white"/>
+<path d="M14 7H123L110 38H14Z"/>
+<text class="white read" x="28" y="30">POWER</text>
+<text class="info" x="134" y="29" letter-spacing="1">MITSUBISHI CANTER</text>
+<text class="opt mid" x="410" y="29">{{ mock_text }}</text>
+<rect class="back w" x="356" y="10" width="108" height="25"/>
+<text class="end info" x="591" y="29">{{ date_text }}</text>
+<path class="w" d="M606 10V36 M14 44H786"/>
+<text class="end read" x="786" y="30">{{ updated_text }}</text>
 
-<main>
-  <section class="battery {{ battery.class }}">
-    <div class="label">Battery</div>
-    <div class="big value">{{ battery.soc_text }}</div>
-    <div class="bar"><div style="width: {{ battery.soc_pct }}%"></div></div>
-    <div class="grid2 value">
-      <span>{{ battery.voltage_text }}</span><span>{{ battery.current_text }}</span>
-      <span>{{ battery.power_text }}</span><span>{{ battery.flow_text }}</span>
-      <span>{{ battery.consumed_text }}</span><span class="opt">{{ battery.time_remaining_text }}</span>
-      <span class="opt">{{ battery.starter_text }}</span><span class="opt">{{ battery.alarm_text }}</span>
-    </div>
-    <div class="stale-note opt">{{ battery.stale_text }}</div>
-  </section>
 
-  <div>
-    <section class="solar {{ solar.class }}">
-      <div class="label">Solar</div>
-      <div class="mid value">{{ solar.power_text }}</div>
-      <div class="value">{{ solar.yield_today_text }}</div>
-      <div class="value">{{ solar.charge_state_text }} · {{ solar.current_text }}</div>
-      <div class="opt">{{ solar.error_text }}</div>
-      <div class="stale-note opt">{{ solar.stale_text }}</div>
-    </section>
-    <section class="alternator {{ alternator.class }}">
-      <div class="label">Alternator (estimate)</div>
-      <div class="mid">{{ alternator.power_text }}</div>
-      <div class="opt">{{ alternator.reason_text }}</div>
-      <div class="small">{{ alternator.note_text }}</div>
-    </section>
-  </div>
-</main>
+<!-- Vehicle datum and wheel centres traced in reference coordinates.
+     One common scale for both axes, including the wheels. -->
+<g transform="translate(-224.4 -126.8) scale(.8)" class="coach" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round">
+  <path d="M376 374Q373 365 351 360C329 355 324 332 338 315L376 277Q386 266 402 266H491L604 280H911Q921 280 921 292L932 438Q935 502 927 546Q926 552 919 553L818 570Q814 570 811 561L804 545Q800 535 792 535H731Q721 535 717 546L708 574H490Q484 574 481 563L469 532Q464 518 448 518H425Q408 518 400 531L384 554 382 570 319 568Q311 568 311 548Q311 541 319 541L315 505Q310 463 329 438L365 385Q370 377 376 374Z"/>
+  <path d="M376 374H479V448 M378 350H503V454 M504 524V574 M319 541H391 M315 507H335V568 M312 559H383 M481 574H636L641 564H701L705 574 M933 439L955 442Q961 443 961 453V519Q961 526 954 526H931 M918 553L922 524 M323 452L306 447V440"/>
+  <rect x="303" y="410" width="10" height="31" rx="5"/>
+  <path d="M344 442L377 391Q381 383 391 383H469L466 437H397L380 454Q376 458 371 458H344Z M355 454V429L385 385 M446 437H478 M389 328Q384 322 394 311L413 292Q417 288 423 288H474Q485 288 485 300V317Q485 326 476 326H400Q392 326 389 328Z M444 289V326 M450 289V326"/>
+  <path d="M319 535H389"/>
+  <use xlink:href="#wheel" x="434" y="571"/>
+  <use xlink:href="#wheel" x="760" y="571"/>
+</g>
 
-<footer>
-  <section class="{{ van.gps_class }}">
-    <div class="label">Van · {{ van.fix_text }}</div>
-    <div class="value">{{ van.position_text }}</div>
-    <div class="small value">{{ van.altitude_text }}</div>
-    <div class="stale-note opt">{{ van.gps_stale_text }}</div>
-  </section>
-  <section class="{{ van.stream_class }}">
-    <div class="label">Livestream</div>
-    <div class="value">{{ van.camera_text }}</div>
-    <div class="value">{{ van.tunnel_text }}</div>
-    <div class="stale-note opt">{{ van.stream_stale_text }}</div>
-  </section>
-  <section class="sources">
-    <div class="label">Sources</div>
-    <div class="small">Battery {{ battery.status_text }} · Solar {{ solar.status_text }}</div>
-    <div class="small">GPS {{ van.gps_status_text }} · Stream {{ van.stream_status_text }}</div>
-  </section>
-</footer>
+<!-- All distribution branches share the aggregate LOAD state. Endpoints are unmetered. -->
+<g class="w">
+  <circle cx="140" cy="145" r="4" class="white"/>
+  <circle cx="469" cy="145" r="4" class="white"/>
+  <circle cx="44" cy="248" r="5" class="white"/>
+  <circle cx="320" cy="145" r="4" fill="#000"/>
+  <rect x="302" y="190" width="36" height="30" class="skin"/>
+  <path d="M309 196V214 M320 196V214 M331 196V214 M307 205H311 M318 200H322 M329 209H333"/>
+</g>
+<g class="load energised" data-load="{{ load.current_text }}">
+  <use xlink:href="#branches" class="pipe tree"/><use xlink:href="#branches" class="dry tree"/>
+  <use xlink:href="#load-run" class="pipe"/><use xlink:href="#load-run" class="dry"/>
+  <path class="arrow" d="M351 266L366 256V276Z"/>
+  <path class="w" d="M274 196H291L302 204"/>
+  <text x="241" y="202" class="mid info">LOAD</text>
+  <text id="load-current" class="mid" x="241" y="227">{{ load.current_text }}</text>
+</g>
+
+<!-- Roof terminal and WAN telemetry. Rates are preformatted with units. -->
+<g class="sat {{ starlink.class }}" data-state="{{ starlink.state_text }}">
+  <g class="rates">
+  <path d="M19 56H23V68H29L21 77 13 68H19Z M128 76H132V64H138L130 55 122 64H128Z"/>
+  <text class="rate value" x="35" y="72">{{ starlink.download_text }}</text>
+  <text class="rate missing" x="35" y="72">—</text>
+  <text class="rate value" x="144" y="72">{{ starlink.upload_text }}</text>
+  <text class="rate missing" x="144" y="72">—</text>
+  </g>
+  <g class="unlinked">
+    <path class="b" d="M19 59L33 73 M33 59L19 73"/>
+    <text x="44" y="72" class="info">{{ starlink.state_text }}</text>
+  </g>
+  <path class="skin" d="M248 82H294L291 89H251Z M268 89H274V96H268Z"/>
+  <rect class="agebar" x="227" y="52" width="76" height="25"/>
+  <text class="age opt mid" x="265" y="70">{{ starlink.age_text }}</text>
+</g>
+<g class="pv {{ solar.class }}" data-watts="{{ solar.power_text }}" data-current="{{ solar.current_text }}" data-error="{{ solar.error_text }}">
+  <text x="324" y="71" class="info" letter-spacing="1">SOLAR</text>
+  <text class="big end" x="479" y="73">{{ solar.power_text }}</text>
+  <path class="skin cells" d="M304 82H458L463 96H299Z"/>
+  <path class="w grid" d="M302 89H458 M318 82L315 96 M336 82L334 96 M354 82L353 96 M372 82V96 M390 82V96 M408 82L409 96 M426 82L428 96 M444 82L447 96"/>
+  <path class="b" d="M315 96V98 M449 96V98"/>
+  <use class="pipe" xlink:href="#pv-run"/><use class="dry" xlink:href="#pv-run"/>
+  <path class="arrow" d="M477 214H497L487 230Z"/>
+  <text class="value read end" x="467" y="199">{{ solar.current_text }}</text>
+  <text class="missing read end" x="467" y="197">—</text>
+  <text class="end" x="467" y="219">{{ solar.charge_state_text }}</text>
+  <text class="value end" x="472" y="241" transform="translate(472 0) scale(.91 1) translate(-472 0)">{{ solar.yield_today_text }}</text>
+  <text class="missing end" x="467" y="241">—</text>
+  <rect class="agebar" x="177" y="106" width="286" height="24"/>
+  <text class="age opt mid" x="320" y="124">{{ solar.stale_text }}</text>
+  <text class="opt" display="none">{{ solar.error_text }}</text>
+  <rect class="back" x="199" y="154" width="277" height="23"/>
+  <text class="mid notice" x="337" y="171">{{ solar.error_text }}</text>
+</g>
+
+<g class="alt {{ alternator.class }}" data-amps="{{ alternator.current_text }}" data-reason="{{ alternator.reason_text }}">
+  <use class="pipe" xlink:href="#alt-run"/><use class="dry" xlink:href="#alt-run"/>
+  <path class="arrow" d="M221 274L237 284 221 294Z"/>
+  <g transform="translate(149 269)">
+    <path class="w" d="M-15 -6L-20 -13H-10L-7 -10 M-15 5H-21V-5H-15"/>
+    <circle r="15" class="skin"/><circle r="10" class="b" stroke-dasharray="6 4.47"/><circle r="5" class="w"/>
+  </g>
+  <text class="mid" x="94" y="275">ALT</text>
+  <text class="mid opt" x="260" y="313" transform="translate(260 0) scale(.78 1) translate(-260 0)">{{ alternator.reason_text }}</text>
+  <text class="altamps mid" x="259" y="313">{{ alternator.current_text }}</text>
+</g>
+
+<!-- Rear locker and its external battery readout. -->
+<g class="battery {{ battery.class }}" data-flow="{{ battery.flow_text }}">
+  <path d="M427 254H442V260H427Z M484 254H498V260H484Z"/>
+  <rect x="417" y="260" width="89" height="39" class="skin"/>
+  <path class="b" d="M426 272H438 M432 266V278 M485 272H497"/>
+  <g transform="translate(424 282)"><svg width="75" height="10"><rect width="{{ battery.soc_pct }}%" height="10"/></svg></g>
+  <path class="w" d="M526 279H550L560 269V65H573 M560 269V350H573"/>
+  <circle cx="526" cy="279" r="3"/>
+  <text class="mid info" x="675" y="75" letter-spacing="2">HOUSE BATT</text>
+  <text class="mid soc" x="674" y="151">{{ battery.soc_text }}</text>
+  <path class="direction up" d="M583 182L593 170 603 182H597V193H589V182Z"/>
+  <path class="direction down" d="M583 181L593 193 603 181H597V170H589V181Z"/>
+  <text class="read" x="614" y="190">{{ battery.flow_text }}</text>
+  <path class="w" d="M583 205H786"/>
+  <text class="big end" x="785" y="239">{{ battery.power_text }}</text>
+  <text class="info" x="584" y="237">NET</text>
+  <text class="value info" x="583" y="272">{{ battery.voltage_text }}</text>
+  <text class="missing info" x="583" y="272">—</text>
+  <text class="end info" x="785" y="272">{{ battery.current_text }}</text>
+  <rect class="w" x="584" y="289" width="200" height="16"/>
+  <g transform="translate(584 289)"><svg width="200" height="16"><rect width="{{ battery.soc_pct }}%" height="16"/></svg></g>
+  <path d="M594 289H784" stroke="#fff" stroke-dasharray="2 8" stroke-width="12" transform="translate(-1 8)"/>
+  <text class="end opt" x="785" y="329">{{ battery.time_remaining_text }}</text>
+  <text class="opt" display="none">{{ battery.alarm_text }}</text>
+  <rect class="back" x="580" y="338" width="206" height="24"/>
+  <text class="mid notice info" x="683" y="356">{{ battery.alarm_text }}</text>
+</g>
+
+<!-- Status strip. Each block retains its own data age. -->
+<path class="b" d="M14 373.5H786"/>
+<path class="w" d="M301 385V468 M561 385V468"/>
+<g class="gps module {{ van.gps_class }}" data-fix="{{ van.fix_text }}">
+  <g class="content">
+    <rect x="14" y="384" width="38" height="32"/>
+    <circle class="reverse" cx="33" cy="400" r="9"/>
+    <path class="reverse" d="M33 386V394 M33 406V414 M19 400H27 M39 400H47"/>
+    <rect x="31" y="398" width="4" height="4" class="fix-good white"/>
+    <text class="read value" x="64" y="407">{{ van.fix_text }}</text>
+    <text class="read missing" x="64" y="407">GPS —</text>
+    <text class="info value" x="14" y="440">{{ van.position_text }}</text>
+    <text class="info missing" x="14" y="440">—</text>
+    <text class="info end value" x="287" y="440">{{ van.altitude_text }}</text>
+    <text class="info end missing" x="287" y="440">—</text>
+  </g>
+  <rect class="agebar" x="14" y="449" width="275" height="24"/>
+  <text class="age opt mid" x="151" y="467">{{ van.gps_stale_text }}</text>
+</g>
+<g class="stream module {{ van.stream_class }}" data-watch="{{ van.tunnel_text }}">
+  <g class="content">
+    <rect x="317" y="384" width="38" height="32"/>
+    <path class="white" d="M322 393H339V407H322Z M342 397L350 393V407L342 403Z"/>
+    <text class="read value" x="367" y="407">{{ van.camera_text }}</text>
+    <text class="read missing" x="367" y="407">Camera —</text>
+    <g class="camera-on">
+      <circle cx="330" cy="433" r="3"/>
+      <path class="w" d="M325 428Q320 433 325 438 M335 428Q340 433 335 438 M322 425Q313 433 322 441 M338 425Q347 433 338 441"/>
+    </g>
+    <path class="camera-off b" d="M322 425L338 441 M338 425L322 441"/>
+    <text class="info value" x="354" y="440">{{ van.tunnel_text }}</text>
+    <text class="info missing" x="354" y="440">Stream —</text>
+  </g>
+  <rect class="agebar" x="309" y="449" width="244" height="24"/>
+  <text class="age opt mid" x="431" y="467" transform="translate(431 0) scale(.86 1) translate(-431 0)">{{ van.stream_stale_text }}</text>
+</g>
+<g class="module {{ battery.class }}">
+  <g class="content">
+    <rect x="578" y="384" width="38" height="32"/>
+    <path class="reverse" d="M585 394H609V408H585Z M590 393V390 M604 393V390"/>
+    <path stroke="#fff" stroke-width="2" d="M588 401H594 M600 401H606 M603 398V404"/>
+    <text class="info value" x="626" y="407">{{ battery.consumed_text }}</text>
+    <text class="info missing" x="626" y="407">—</text>
+    <text class="info value" x="578" y="440">{{ battery.starter_text }}</text>
+    <text class="info missing" x="578" y="440">Starter —</text>
+  </g>
+  <rect class="agebar" x="569" y="449" width="219" height="24"/>
+  <text class="age opt mid" x="678" y="467" transform="translate(678 0) scale(.77 1) translate(-678 0)">{{ battery.stale_text }}</text>
+</g>
+</svg>
 </body>
 </html>

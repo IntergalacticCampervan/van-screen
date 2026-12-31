@@ -82,3 +82,53 @@ def alternator_lower_bound(
         "inputs": ["shunt", "mppt"],
         "reason": None,
     }
+
+
+def house_load(
+    shunt,
+    mppt,
+    *,
+    now: float,
+    enabled: bool = False,
+    engine_running_v: float = DEFAULTS["engine_running_v"],
+    max_skew_s: float = DEFAULTS["max_skew_s"],
+) -> dict[str, Any]:
+    """Estimate the van's total load current, when nothing but solar can be charging.
+
+        load = MPPT charge current - SmartShunt battery current
+
+    There's no load meter. This only holds if solar is the sole charge source, so it
+    needs: the estimate switched on (``VD_LOAD_ESTIMATE``, i.e. no shore charger or other
+    charger fitted), fresh readings taken together, and the starter battery confirming
+    the engine (and so the Orion) is off. Otherwise: unavailable, shown as "—".
+
+    ``reason`` when unavailable: disabled, no_shunt, no_mppt, shunt_stale, mppt_stale,
+    readings_apart, engine_unknown, engine_running, other_charging.
+    """
+
+    def unavailable(reason: str) -> dict[str, Any]:
+        return {"available": False, "kind": "estimate", "current_a": None, "inputs": ["shunt", "mppt"], "reason": reason}
+
+    if not enabled:
+        return unavailable("disabled")
+    if shunt is None or shunt.data is None or shunt.data.get("current_a") is None:
+        return unavailable("no_shunt")
+    if mppt is None or mppt.data is None or mppt.data.get("battery_current_a") is None:
+        return unavailable("no_mppt")
+    if shunt.is_stale(now):
+        return unavailable("shunt_stale")
+    if mppt.is_stale(now):
+        return unavailable("mppt_stale")
+    if abs(shunt.updated_at - mppt.updated_at) > max_skew_s:
+        return unavailable("readings_apart")
+    aux = shunt.data.get("aux") or {}
+    if aux.get("mode") != "starter_voltage" or aux.get("value") is None:
+        return unavailable("engine_unknown")
+    if aux["value"] >= engine_running_v:
+        return unavailable("engine_running")
+
+    load = mppt.data["battery_current_a"] - shunt.data["current_a"]
+    if load < 0:
+        # More is going in than solar explains: some other charger is on.
+        return unavailable("other_charging")
+    return {"available": True, "kind": "estimate", "current_a": round(load, 1), "inputs": ["shunt", "mppt"], "reason": None}

@@ -44,5 +44,7 @@ reTerminal E1001 e-ink display running ESPHome.
   `.venv/bin/python scripts/render_once.py` for preview PNGs in `var/preview/`.
 - Every template field is in `docs/FIELDS.md`; `tests/test_view.py` fails if they drift.
 - ESPHome can't drive the E1001 in 4-grey mode yet: the display fetches the 1-bit
-  dithered `?depth=1` image. Keep text pure black in templates.
+  `?depth=1` image (thresholded at 50%, not dithered). Design in pure black and white.
+- The Home design (JetBrains Mono, van diagram) came from an outside designer: sources and
+  proofs in `docs/design/canter/`. The font is embedded by the renderer (`FONTS`).
 - Check firmware with `.venv/bin/esphome config firmware/van-display.yaml`.

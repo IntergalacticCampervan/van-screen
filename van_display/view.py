@@ -107,6 +107,37 @@ def _source_flags(source: dict[str, Any], tz: Optional[tzinfo]) -> tuple[str, st
     return "stale", f"Data from {when} ({_ago(source['age_s'])} old)", "stale"
 
 
+def _short_age(age_s: Optional[float]) -> str:
+    """Seven characters at most, e.g. "10m old" (the Home header has little room)."""
+    if age_s is None:
+        return ""
+    if age_s < 5400:
+        return f"{max(1, round(age_s / 60))}m old"
+    if age_s < 172800:
+        return f"{round(age_s / 3600)}h old"
+    return f"{round(age_s / 86400)}d old"
+
+
+def starlink_fields(source: Optional[dict[str, Any]], tz: Optional[tzinfo]) -> dict[str, str]:
+    """Starlink: download/upload are the latest *measured* rates; never run a test per render.
+
+    No Starlink collector exists yet, so today this is always "Not set up".
+    """
+    if source is None or source["status"] == "disabled":
+        return {"state_text": "Not set up", "class": "disabled", "download_text": DASH, "upload_text": DASH, "age_text": ""}
+    data = source["data"] or {}
+    online = data.get("online")
+    state = "Online" if online else "Offline" if online is False else "Unknown"
+    stale = source["status"] != "ok"
+    return {
+        "state_text": state,
+        "class": "stale" if stale else "",
+        "download_text": _num(data.get("download_mbps"), ".0f", "Mb/s"),
+        "upload_text": _num(data.get("upload_mbps"), ".0f", "Mb/s"),
+        "age_text": _short_age(source["age_s"]) if stale else "",
+    }
+
+
 def home(snapshot: dict[str, Any], *, timezone_name: str = "") -> dict[str, Any]:
     tz = _tz(timezone_name)
     src = snapshot["sources"]
@@ -146,6 +177,7 @@ def home(snapshot: dict[str, Any], *, timezone_name: str = "") -> dict[str, Any]
         position, fix = DASH, "GPS unavailable"
 
     tunnel = stream.get("tunnel_connected")
+    load = snapshot["estimates"].get("house_load") or {}
     return {
         "date_text": generated.strftime("%a %-d %b"),
         "time_text": generated.strftime("%H:%M"),
@@ -183,6 +215,11 @@ def home(snapshot: dict[str, Any], *, timezone_name: str = "") -> dict[str, Any]
             "note_text": "Estimate: van loads hide some charging",
             "class": "" if alt["available"] else "inactive",
         },
+        "load": {
+            # Estimate (there's no load meter): only when solar is the sole charger.
+            "current_text": f"est. {load['current_a']:.1f} A" if load.get("available") else DASH,
+        },
+        "starlink": starlink_fields(src.get("starlink"), tz),
         "van": {
             "position_text": position,
             "altitude_text": _num(gps.get("alt_m"), ".0f", "m") if gps.get("fix") else DASH,

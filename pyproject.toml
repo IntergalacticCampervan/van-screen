@@ -25,7 +25,7 @@ dev = ["pytest>=8", "pytest-asyncio>=0.23"]
 include = ["van_display*"]
 
 [tool.setuptools.package-data]
-van_display = ["templates/*"]
+van_display = ["templates/*", "templates/fonts/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

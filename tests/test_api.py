@@ -53,7 +53,7 @@ def test_view_and_html_preview(app, client):
     fill(app.state.store)
     assert client.get("/api/view/home").json()["alternator"]["power_text"].startswith("at least")
     html = client.get("/screen/home.html").text
-    assert "<html>" in html and "at least" in html
+    assert "<html" in html and "@font-face" in html
 
 
 def test_screens_list(client):

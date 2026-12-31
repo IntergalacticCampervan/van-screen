@@ -118,7 +118,13 @@ class StateStore:
             "sources": sources,
             "estimates": {
                 "alternator": estimates.alternator_lower_bound(
-                    self.sources.get("shunt"), self.sources.get("mppt"), now=now, **self.estimate_config
+                    self.sources.get("shunt"), self.sources.get("mppt"), now=now,
+                    **{k: v for k, v in self.estimate_config.items() if k != "load_estimate"},
+                ),
+                "house_load": estimates.house_load(
+                    self.sources.get("shunt"), self.sources.get("mppt"), now=now,
+                    enabled=bool(self.estimate_config.get("load_estimate", False)),
+                    **{k: v for k, v in self.estimate_config.items() if k in ("engine_running_v", "max_skew_s")},
                 ),
             },
         }

@@ -12,7 +12,7 @@
 #     "Updated hh:mm" line shows how old it is.
 #
 # ESPHome can't drive this panel in 4-grey mode yet, so it fetches the server's
-# dithered 1-bit image (?depth=1).
+# 1-bit image (?depth=1).
 #
 # Pins: Seeed wiki, wiki.seeedstudio.com/reterminal_e10xx_with_esphome_advanced/
 # Display model: esphome.io/components/display/epaper_spi/ (needs ESPHome 2026.9.0+)
