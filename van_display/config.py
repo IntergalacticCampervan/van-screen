@@ -45,6 +45,9 @@ class Settings(BaseSettings):
     renderer: Literal["playwright", "cli"] = "playwright"
     chromium_path: str = ""
     render_min_interval_s: float = 60
+    render_startup_delay_s: float = 10
+    # Hold Chromium open between renders: faster, but ~300 MB resident on the Pi.
+    keep_browser_open: bool = False
     output_dir: Path = Path("var/screens")
 
     def victron_devices(self) -> dict[str, tuple[str, str]]:

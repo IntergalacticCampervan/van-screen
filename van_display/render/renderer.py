@@ -49,8 +49,30 @@ class Frame:
     rendered_at: float
 
 
+CHROMIUM_ARGS = [
+    "--disable-gpu",
+    "--disable-dev-shm-usage",
+    "--hide-scrollbars",
+    "--font-render-hinting=none",
+    # Fewer helper processes and no background traffic: less memory on the Pi.
+    "--renderer-process-limit=1",
+    "--disable-extensions",
+    "--disable-background-networking",
+    "--disable-component-update",
+    "--disable-default-apps",
+    "--disable-sync",
+    "--no-first-run",
+    "--mute-audio",
+    "--disable-features=Translate,MediaRouter,OptimizationHints,site-per-process",
+]
+
+
 class PlaywrightBackend:
-    """Keeps one headless Chromium open; each render is a page load and screenshot."""
+    """Headless Chromium driven by Playwright.
+
+    By default the browser is closed after each round of renders (VD_KEEP_BROWSER_OPEN=false):
+    on the Pi it starts in ~2.5 s, and holding it open costs ~300 MB.
+    """
 
     def __init__(self, executable: Optional[str]):
         self.executable = executable
@@ -66,7 +88,7 @@ class PlaywrightBackend:
         self._pw = await async_playwright().start()
         self._browser = await self._pw.chromium.launch(
             executable_path=self.executable,
-            args=["--disable-gpu", "--disable-dev-shm-usage", "--hide-scrollbars", "--font-render-hinting=none"],
+            args=CHROMIUM_ARGS,
         )
         self._page = await self._browser.new_page(viewport={"width": WIDTH, "height": HEIGHT})
         return self._page
@@ -98,7 +120,7 @@ class CliBackend:
             page, out = Path(tmp) / "page.html", Path(tmp) / "shot.png"
             page.write_text(html, encoding="utf-8")
             cmd = [
-                self.executable, "--headless=new", "--disable-gpu", "--hide-scrollbars",
+                self.executable, "--headless=new", *CHROMIUM_ARGS,
                 f"--user-data-dir={tmp}/profile", f"--window-size={WIDTH},{HEIGHT}",
                 f"--screenshot={out}", page.as_uri(),
             ]
@@ -171,9 +193,13 @@ class Renderer:
                 self.last_error = f"{type(error).__name__}: {error}"
                 log.exception("render of %s failed; keeping the previous image", name)
                 await self.backend.close()
+        if not self.settings.keep_browser_open:
+            await self.backend.close()
 
     async def run(self) -> None:
         self.load_previous()
+        # Give collectors a moment, so the first image has data rather than "No data yet".
+        await asyncio.sleep(self.settings.render_startup_delay_s)
         try:
             while True:
                 wait = self.settings.render_min_interval_s - (time.monotonic() - self._last_render)

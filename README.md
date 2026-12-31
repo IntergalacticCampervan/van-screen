@@ -78,7 +78,8 @@ it's gitignored: never commit it. The main settings:
 | `VD_GPS_URL` | Mount Zoom's local GPS API (default `http://127.0.0.1:5000/gps/location`) |
 | `VD_CAMERA_URL`, `VD_TUNNEL_READY_URL` | Livestream camera, and cloudflared's ready check |
 | `VD_ENGINE_RUNNING_V` | Starter battery voltage at or above which the engine counts as charging (default 13.2) |
-| `VD_RENDERER` | `playwright` keeps one browser open (~175 MB on the Pi, fast renders). `cli` starts Chromium for each render (~8 s, no memory held between renders) |
+| `VD_RENDERER` | `playwright` (default) starts Chromium for each round of renders, ~3 s on the Pi. `cli` uses Chromium's command line instead, ~8 s |
+| `VD_KEEP_BROWSER_OPEN` | `true` holds Chromium open between renders. That makes renders faster, but holds ~300 MB on the Pi, so it's off by default |
 | `VD_CHROMIUM_PATH` | Empty on a laptop. `/usr/bin/chromium` on the Pi |
 | `VD_TIMEZONE` | Time zone for the times shown, e.g. `Pacific/Auckland`. Empty means the system's zone |
 
