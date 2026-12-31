@@ -16,7 +16,7 @@ from contextlib import asynccontextmanager
 from email.utils import formatdate
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse
 
 from .collectors.base import supervise
@@ -115,9 +115,15 @@ def create_app(settings: Optional[Settings] = None, *, start_background: bool = 
         return render_html(name, renderer.fields(name), renderer.env)
 
     @app.get("/screen/{name}.png")
-    def screen_png(name: str, depth: int = 2) -> Response:
+    def screen_png(request: Request, name: str, depth: int = 2, battery: Optional[float] = None) -> Response:
         known(name)
         frame = renderer.frames.get(name)
+        # One line per fetch, so we can see the display checking in (and its battery).
+        log.info(
+            "screen %s (depth %d) fetched by %s%s",
+            name, depth, request.client.host if request.client else "?",
+            f", display battery {battery:.2f} V" if battery is not None else "",
+        )
         if frame is None:
             raise HTTPException(503, "first render not finished yet", headers={"Retry-After": "15"})
         return Response(

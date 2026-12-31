@@ -50,6 +50,8 @@ psram:
 
 logger:
   level: INFO
+  # The USB-C port goes through a USB-serial bridge to UART0, not the S3's native USB.
+  hardware_uart: UART0
 
 wifi:
   ssid: !secret wifi_ssid
