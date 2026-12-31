@@ -195,8 +195,10 @@ class Renderer:
     async def render(self, name: str, fields: dict[str, Any]) -> Frame:
         html = render_html(name, fields, self.env)
         shot = await self.backend.screenshot(html)
-        grey = to_grey4(Image.open(io.BytesIO(shot)))
-        frame = Frame(png_bytes(grey), png_bytes(to_mono(grey)), time.time())
+        screenshot = Image.open(io.BytesIO(shot))
+        grey = to_grey4(screenshot)
+        mono = to_mono(screenshot, self.settings.mono_threshold)
+        frame = Frame(png_bytes(grey), png_bytes(mono), time.time())
         self._publish(name, frame)
         return frame
 

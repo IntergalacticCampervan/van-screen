@@ -3,7 +3,7 @@
 GET /api/state               all data, with a timestamp and stale flag per source
 GET /api/screens             screen names, in button order
 GET /screen/<name>.png       latest finished 4-grey image (never waits for a render)
-GET /screen/<name>.png?depth=1   the same image, 1-bit (50% threshold), for the E1001
+GET /screen/<name>.png?depth=1   the same image, 1-bit (thresholded), for the E1001
 GET /screen/<name>.html      live HTML of a screen, for designers to preview in a browser
 GET /api/view/<name>         the fields a screen's template receives
 GET /healthz                 liveness, plus renderer status

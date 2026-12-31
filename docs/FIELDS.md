@@ -11,8 +11,9 @@ below is already formatted, including its units, signs and labels.
 - Exactly **800 × 480 px**, white background.
 - **Four greys:** `#000`, `#555`, `#aaa`, `#fff`. Other colours are rounded to the nearest of these.
 - **Today the display shows black and white only.** ESPHome can't yet drive this panel in
-  grey, so the image it shows is cut to 1-bit at 50%: `#555` becomes black and `#aaa`
-  white. Design in pure black and white, as the current Home does.
+  grey, so the image it shows is cut to 1-bit: anything darker than 75% grey becomes
+  black, so `#555` and `#aaa` both turn black. Design in pure black and white, as the
+  current Home does.
 - **Fonts:** the current design uses **JetBrains Mono Bold**, bundled in
   `van_display/templates/fonts/` (Open Font License). The renderer embeds each bundled
   font into every page, so templates just name the family

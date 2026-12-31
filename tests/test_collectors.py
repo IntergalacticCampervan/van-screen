@@ -104,12 +104,13 @@ def test_grey4_has_only_four_levels_and_mono_two():
     assert {c for _, c in mono.getcolors()} <= {0, 255}
 
 
-def test_mono_thresholds_at_half():
+def test_mono_threshold():
     img = Image.new("L", (800, 480), 255)
     draw = ImageDraw.Draw(img)
     draw.rectangle([10, 10, 200, 100], fill=0)
-    draw.rectangle([300, 10, 400, 100], fill=85)   # dark grey -> black
-    draw.rectangle([500, 10, 600, 100], fill=170)  # light grey -> white
-    mono = to_mono(to_grey4(img)).convert("L")
+    draw.rectangle([300, 10, 400, 100], fill=170)  # #aaa -> black
+    draw.rectangle([500, 10, 600, 100], fill=220)  # lighter than 75% grey -> white
+    mono = to_mono(img).convert("L")
     assert mono.getpixel((50, 50)) == 0 and mono.getpixel((700, 300)) == 255
     assert mono.getpixel((350, 50)) == 0 and mono.getpixel((550, 50)) == 255
+    assert to_mono(img, threshold=128).convert("L").getpixel((350, 50)) == 255

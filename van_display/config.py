@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     render_startup_delay_s: float = 10
     # Hold Chromium open between renders: faster, but ~300 MB resident on the Pi.
     keep_browser_open: bool = False
+    # 1-bit image: pixels darker than this (0-255) become black. Higher = bolder text.
+    mono_threshold: int = 192
     output_dir: Path = Path("var/screens")
 
     def victron_devices(self) -> dict[str, tuple[str, str]]:
