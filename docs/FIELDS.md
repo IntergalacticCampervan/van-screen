@@ -108,15 +108,15 @@ It's only shown while the starter battery voltage says the engine is charging.
 | `alternator.note_text` | `Estimate: van loads hide some charging` | Not used by the current Home design, which relies on "at least" in the figure |
 | `alternator.class` | `""` / `inactive` | |
 
-### House load (estimate): `load.*`
+### Battery draw: `load.*`
 
-There's no load meter. While the engine is off, and only if solar is the van's sole
-possible charger (`VD_LOAD_ESTIMATE=true`), the load is worked out as solar charge
-current minus battery current. Otherwise it's `—`.
+Shown as **DRAW** on the van diagram: the net current flowing **out of** the house
+battery, measured by the SmartShunt. It's a measurement, not an estimate. While solar is
+powering things directly, it shows only what the battery adds, not the whole van load.
 
 | Field | Example | Notes |
 |---|---|---|
-| `load.current_text` | `est. 6.3 A` / `est. 0.0 A` / `—` | Always prefixed `est.` when shown. The Home CSS keys on these exact strings (`est. 0.0 A` means idle, `—` means unknown) |
+| `load.current_text` | `2.9 A` / `0.0 A` / `—` | `0.0 A` while charging or idle (the battery supplies nothing); `—` when the shunt's data is stale or missing. Home's CSS keys on `0.0 A` (hollow pipe) and `—` (dashed pipe) |
 
 ### Starlink: `starlink.*`
 

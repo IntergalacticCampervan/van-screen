@@ -44,9 +44,6 @@ class Settings(BaseSettings):
     engine_running_v: float = 26.5  # 24 V chassis; 13.2 for a 12 V one
     alt_min_current_a: float = 0.5
     alt_max_skew_s: float = 10
-    # House load estimate (solar minus battery current while the engine is off).
-    # Only valid if solar is the only possible charger: no shore-power charger etc.
-    load_estimate: bool = False
 
     # Display refresh (seconds), by priority
     refresh_alert_s: int = 300

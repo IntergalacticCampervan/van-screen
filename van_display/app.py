@@ -16,6 +16,7 @@ import logging
 from contextlib import asynccontextmanager
 from datetime import datetime
 from email.utils import formatdate
+from pathlib import Path
 from typing import Optional
 from zoneinfo import ZoneInfo
 
@@ -27,6 +28,7 @@ from .config import Settings
 from .render.renderer import Renderer, render_html
 from .schedule import DisplayState, ScheduleConfig, decide
 from .state import StateStore
+from .track import TrackStore
 
 log = logging.getLogger(__name__)
 
@@ -47,12 +49,26 @@ def build_store(settings: Settings) -> StateStore:
             "engine_running_v": settings.engine_running_v,
             "min_current_a": settings.alt_min_current_a,
             "max_skew_s": settings.alt_max_skew_s,
-            "load_estimate": settings.load_estimate,
         },
     )
 
 
-def collector_tasks(store: StateStore, settings: Settings) -> list[asyncio.Task]:
+def build_track(settings: Settings) -> TrackStore:
+    """Live: van-display's own track file. Mock: in memory, with a made-up drive today."""
+    if settings.mode == "live":
+        return TrackStore(Path(settings.output_dir).parent / "track.db")
+    import time
+
+    from .collectors.mock import START
+    from .track import seed_mock_drive
+
+    track = TrackStore()
+    tz = ZoneInfo(settings.timezone) if settings.timezone else None
+    seed_mock_drive(track, START, time.time(), tz)
+    return track
+
+
+def collector_tasks(store: StateStore, settings: Settings, track: Optional[TrackStore] = None) -> list[asyncio.Task]:
     tasks = []
 
     def start(name, run, sources):
@@ -61,7 +77,7 @@ def collector_tasks(store: StateStore, settings: Settings) -> list[asyncio.Task]
     if settings.mode == "mock":
         from .collectors.mock import run_mock
 
-        start("mock", lambda: run_mock(store, settings.mock_scenario), ["shunt", "mppt", "gps", "stream", "starlink"])
+        start("mock", lambda: run_mock(store, settings.mock_scenario, track), ["shunt", "mppt", "gps", "stream", "starlink"])
         return tasks
 
     from .collectors.gps import run_gps
@@ -74,7 +90,7 @@ def collector_tasks(store: StateStore, settings: Settings) -> list[asyncio.Task]
         start("victron", lambda: run_victron(store, devices), sorted(s for s, _ in devices.values()))
     else:
         log.warning("no Victron devices configured (VD_SHUNT_MAC/KEY, VD_MPPT_MAC/KEY)")
-    start("gps", lambda: run_gps(store, settings.gps_url, settings.gps_poll_s), ["gps"])
+    start("gps", lambda: run_gps(store, settings.gps_url, settings.gps_poll_s, track), ["gps"])
     start("stream", lambda: run_stream(store, settings.camera_url, settings.tunnel_ready_url, settings.stream_poll_s), ["stream"])
     if settings.starlink_target:
         from .collectors.starlink import run_starlink
@@ -86,13 +102,16 @@ def collector_tasks(store: StateStore, settings: Settings) -> list[asyncio.Task]
 def create_app(settings: Optional[Settings] = None, *, start_background: bool = True) -> FastAPI:
     settings = settings or Settings()
     store = build_store(settings)
+    track = build_track(settings)
+    tz = ZoneInfo(settings.timezone) if settings.timezone else None
+    store.extras["trip"] = lambda: track.today(tz)
     renderer = Renderer(store, settings)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         tasks: list[asyncio.Task] = []
         if start_background:
-            tasks = collector_tasks(store, settings)
+            tasks = collector_tasks(store, settings, track)
             if settings.render:
                 tasks.append(asyncio.create_task(renderer.run(), name="renderer"))
             else:

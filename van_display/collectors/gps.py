@@ -27,13 +27,20 @@ def parse_location(body: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-async def run_gps(store: StateStore, url: str, poll_s: float) -> None:
+async def run_gps(store: StateStore, url: str, poll_s: float, track=None) -> None:
+    polls = 0
     async with httpx.AsyncClient(timeout=5.0) as client:
         while True:
             try:
                 response = await client.get(url)
                 response.raise_for_status()
-                store.update("gps", parse_location(response.json()))
+                fix = parse_location(response.json())
+                store.update("gps", fix)
+                if track is not None and fix["fix"]:
+                    track.add(fix["lat"], fix["lon"], fix["alt_m"])
+                    polls += 1
+                    if polls % 1000 == 0:
+                        track.prune()
             except (httpx.HTTPError, ValueError) as error:
                 store.fail("gps", f"{type(error).__name__}: {error}")
             await asyncio.sleep(poll_s)

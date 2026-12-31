@@ -149,7 +149,7 @@ class VanSim:
         }
 
 
-async def run_mock(store: StateStore, scenario: str = "auto") -> None:
+async def run_mock(store: StateStore, scenario: str = "auto", track=None) -> None:
     sim = VanSim(scenario=scenario)
     # Start yield part-way through the day so "today" looks plausible.
     sim.yield_wh = 900.0 * max(0.0, min(1.0, (sim.hour(time.time()) - 6) / 15))
@@ -169,6 +169,8 @@ async def run_mock(store: StateStore, scenario: str = "auto") -> None:
                 store.fail("starlink", "mock: dish not answering")
             else:
                 store.update("gps", readings["gps"])
+                if track is not None:
+                    track.add(readings["gps"]["lat"], readings["gps"]["lon"], readings["gps"]["alt_m"])
                 store.update("stream", readings["stream"])
                 store.update("starlink", readings["starlink"])
         await asyncio.sleep(TICK_S)

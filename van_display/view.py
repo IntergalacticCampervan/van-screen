@@ -221,7 +221,11 @@ def home(snapshot: dict[str, Any], *, timezone_name: str = "") -> dict[str, Any]
         position, fix = DASH, "GPS unavailable"
 
     tunnel = stream.get("tunnel_connected")
-    load = snapshot["estimates"].get("house_load") or {}
+    # DRAW: net current out of the house battery, measured by the shunt (not an estimate).
+    if src["shunt"]["status"] != "ok" or current is None:
+        draw = DASH
+    else:
+        draw = f"{max(0.0, -current):.1f} A"
     return {
         "date_text": generated.strftime("%a %-d %b"),
         "time_text": generated.strftime("%H:%M"),
@@ -260,8 +264,7 @@ def home(snapshot: dict[str, Any], *, timezone_name: str = "") -> dict[str, Any]
             "class": "" if alt["available"] else "inactive",
         },
         "load": {
-            # Estimate (there's no load meter): only when solar is the sole charger.
-            "current_text": f"est. {load['current_a']:.1f} A" if load.get("available") else DASH,
+            "current_text": draw,
         },
         "starlink": starlink_fields(src.get("starlink"), tz),
         "van": {

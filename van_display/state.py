@@ -76,6 +76,8 @@ class StateStore:
         self.estimate_config = estimate_config or {}
         self.version = 0
         self._changed: Optional[asyncio.Event] = None
+        # Extra snapshot sections computed on demand, e.g. "trip" from the track log.
+        self.extras: dict[str, Callable[[], dict[str, Any]]] = {}
 
     # -- writes ------------------------------------------------------------
     def update(self, name: str, data: dict[str, Any]) -> None:
@@ -111,20 +113,21 @@ class StateStore:
     def snapshot(self) -> dict[str, Any]:
         now = self.clock()
         sources = {name: s.snapshot(now) for name, s in self.sources.items()}
+        extras = {}
+        for name, build in self.extras.items():
+            try:
+                extras[name] = build()
+            except Exception as error:  # noqa: BLE001 - an extra must never break the snapshot
+                extras[name] = {"error": f"{type(error).__name__}: {error}"}
         return {
+            **extras,
             "schema_version": SCHEMA_VERSION,
             "generated_at": iso(now),
             "mode": self.mode,
             "sources": sources,
             "estimates": {
                 "alternator": estimates.alternator_lower_bound(
-                    self.sources.get("shunt"), self.sources.get("mppt"), now=now,
-                    **{k: v for k, v in self.estimate_config.items() if k != "load_estimate"},
-                ),
-                "house_load": estimates.house_load(
-                    self.sources.get("shunt"), self.sources.get("mppt"), now=now,
-                    enabled=bool(self.estimate_config.get("load_estimate", False)),
-                    **{k: v for k, v in self.estimate_config.items() if k in ("engine_running_v", "max_skew_s")},
+                    self.sources.get("shunt"), self.sources.get("mppt"), now=now, **self.estimate_config
                 ),
             },
         }
