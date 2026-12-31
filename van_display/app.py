@@ -25,6 +25,7 @@ from fastapi.responses import HTMLResponse
 
 from .collectors.base import supervise
 from .config import Settings
+from .alerts import Alerts
 from .history import BatteryHistory
 from .mapdata import RoadCache
 from .radar import RadarCache
@@ -46,6 +47,7 @@ def build_store(settings: Settings) -> StateStore:
             "starlink": bool(settings.starlink_target),
             "weather": settings.weather_enabled,
             "radar": settings.radar_enabled,
+            "warnings": settings.warnings_enabled,
         }
     return StateStore(
         settings.stale_after(),
@@ -101,7 +103,8 @@ def collector_tasks(store: StateStore, settings: Settings, track: Optional[Track
     if settings.mode == "mock":
         from .collectors.mock import run_mock
 
-        start("mock", lambda: run_mock(store, settings.mock_scenario, track), ["shunt", "mppt", "gps", "stream", "starlink", "weather"])
+        start("mock", lambda: run_mock(store, settings.mock_scenario, track),
+              ["shunt", "mppt", "gps", "stream", "starlink", "weather", "warnings"])
         return tasks
 
     from .collectors.gps import run_gps
@@ -120,6 +123,11 @@ def collector_tasks(store: StateStore, settings: Settings, track: Optional[Track
         from .collectors.starlink import run_starlink
 
         start("starlink", lambda: run_starlink(store, settings.starlink_target, settings.starlink_poll_s), ["starlink"])
+    if settings.warnings_enabled:
+        from .collectors.warnings import run_warnings
+
+        cache = Path(settings.output_dir).parent / "warnings.json"
+        start("warnings", lambda: run_warnings(store, cache, settings.warnings_poll_s), ["warnings"])
     if settings.weather_enabled:
         from .collectors.weather import run_weather
 
@@ -135,6 +143,8 @@ def create_app(settings: Optional[Settings] = None, *, start_background: bool = 
     track = build_track(settings)
     tz = ZoneInfo(settings.timezone) if settings.timezone else None
     store.extras["trip"] = lambda: track.today(tz)
+    alerts = Alerts(settings.low_battery_soc)
+    store.extras["alerts"] = lambda: alerts.evaluate(store.sources, store.clock())
     history = BatteryHistory()
     store.listeners.append(history.listener)
     store.extras["history"] = history.summary
@@ -217,7 +227,7 @@ def create_app(settings: Optional[Settings] = None, *, start_background: bool = 
             raise HTTPException(400, "action must be timer, boot, next, prev or refresh")
         now = datetime.now(ZoneInfo(settings.timezone)) if settings.timezone else datetime.now().astimezone()
         decision = decide(
-            store.snapshot(), renderer.screens, display_state,
+            store.snapshot(), renderer.showable(), display_state,
             action=action, now=now, battery_v=battery, config=schedule_config,
         )
         log.info(

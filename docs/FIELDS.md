@@ -252,9 +252,32 @@ message instead (no frame yet, or the last one is over 3 hours old).
 | `radar.scale_path` | `M31 364V374H145V364` | Scale bar at that length |
 | `radar.credit_text` | `Weather data by RainViewer` | Required while the radar is shown |
 
+## Alert screens (`low_battery.html`, `severe_weather.html`)
+
+These take over the display while their alert is active (the display then wakes every
+5 minutes). Otherwise they're never shown and the buttons skip them. If both are active
+they take turns. Both use `mock_text` from the header fields, and `alert.*`.
+
+**Low battery** is active when the house battery is at or under 50% (`VD_LOW_BATTERY_SOC`)
+and not charging, or the SmartShunt raises a low-voltage or low-SoC alarm. It stays on
+until the battery is 3% above the threshold.
+
+**Severe weather** is active while an orange or red MetService warning covers the van's
+position (its area polygon), from when it's issued until it expires. Yellow watches don't
+take over. Data: MetService, CC BY 4.0 (`footer_text` carries the credit).
+
+| Field | Example | Notes |
+|---|---|---|
+| `alert.soc_text` | `9%` | Low battery: state of charge, measured by the SmartShunt |
+| `alert.event_text` | `WIND` / `RAIN` / `SNOW` / `STORMS` | Severe weather: what the warning is for |
+| `alert.detail_text` | `Discharging −52 W` / `Low voltage alarm · 11.62 V` / `Mackenzie Basin   Until 23:00` / `Tararua Range   From 02:00 until 16:00` | At most 44 characters. Severe weather: the warning's area, and when (a day name when it isn't today) |
+| `alert.action_text` | `Switch off non-essential loads` / `Check the latest warning` / `Red warning: act now` | |
+| `alert.footer_text` | `Updated 04:21` / `Data from 04:10 (12 min old)` / `MetService orange warning · Issued 19:40 · +1 more · offline` | Low battery: when, or how old the battery data is. Severe weather: source, level, issue time; `+N more` when other warnings also cover the van; `offline` when the feed can't be reached (saved warnings still count until they expire) |
+
 ## Adding a screen (for developers)
 
-1. Write a function in `van_display/view.py` that turns a state snapshot into fields, and
-   register it in `SCREENS`. The order of `SCREENS` is the button order.
+1. Write a function (in `van_display/view.py` or its own `*_view.py`) that turns a state
+   snapshot into fields, and register it in `SCREENS` in `van_display/screens.py`. The
+   order of `SCREENS` is the button order. `alert=True` makes it take over while available.
 2. Add `templates/<name>.html`.
 3. Document its fields here. `tests/test_view.py` checks that the docs and the code agree.

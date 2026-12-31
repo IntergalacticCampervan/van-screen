@@ -15,7 +15,7 @@ import os
 import subprocess
 import tempfile
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, Optional
@@ -25,7 +25,7 @@ from PIL import Image
 
 from ..config import Settings
 from ..state import StateStore
-from ..view import SCREENS
+from ..screens import SCREENS
 from .greyscale import HEIGHT, WIDTH, png_bytes, to_grey4, to_mono
 
 log = logging.getLogger(__name__)
@@ -190,7 +190,9 @@ class Renderer:
 
     def load_previous(self) -> None:
         """Serve images from the last run straight away, until the first new render."""
-        for name in self.screens:
+        for name, screen in self.screens.items():
+            if screen.alert:
+                continue  # an old alert image may no longer be true
             grey, mono = self.out_dir / f"{name}.png", self.out_dir / f"{name}-mono.png"
             if grey.exists() and mono.exists():
                 self.frames[name] = Frame(grey.read_bytes(), mono.read_bytes(), grey.stat().st_mtime)
@@ -214,10 +216,23 @@ class Renderer:
             tmp.write_bytes(data)
             os.replace(tmp, target)  # atomic: readers never see half a file
 
+    def showable(self) -> dict[str, Any]:
+        """The screens the display may be sent to: an alert only once its image exists."""
+        return {name: s if not s.alert or name in self.frames else replace(s, available=lambda snapshot: False)
+                for name, s in self.screens.items()}
+
+    def alert_pending(self) -> bool:
+        """An alert screen is active but has no image yet: render without waiting."""
+        snapshot = self.store.snapshot()
+        return any(s.alert and name not in self.frames and s.available(snapshot) for name, s in self.screens.items())
+
     async def render_changed(self) -> None:
         snapshot = self.store.snapshot()
         for name, screen in self.screens.items():
             if not screen.available(snapshot):
+                if screen.alert:  # an alert that's over: never serve its old image again
+                    self.frames.pop(name, None)
+                    self._last_fields.pop(name, None)
                 continue
             fields = self.fields(name)
             if fields == self._last_fields.get(name) and name in self.frames:
@@ -239,9 +254,12 @@ class Renderer:
         await asyncio.sleep(self.settings.render_startup_delay_s)
         try:
             while True:
-                wait = self.settings.render_min_interval_s - (time.monotonic() - self._last_render)
-                if wait > 0:
-                    await asyncio.sleep(wait)
+                # Wait out the minimum interval, unless an alert needs its image now.
+                while not self.alert_pending():
+                    wait = self.settings.render_min_interval_s - (time.monotonic() - self._last_render)
+                    if wait <= 0:
+                        break
+                    await asyncio.sleep(min(wait, 5))
                 await self.render_changed()
                 self._last_render = time.monotonic()
                 # Re-check when data changes, and at least every 30 s for the clock.

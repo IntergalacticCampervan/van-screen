@@ -14,6 +14,7 @@ Scenarios (``VD_MOCK_SCENARIO``):
   night    dark, parked, fridge running
   driving  midday, engine on
   low      night with a nearly empty battery
+  storm    like day, with an orange MetService wind warning over the van
   failing  like auto, but the MPPT goes silent after 90 s and GPS loses its fix,
            to exercise stale handling
 """
@@ -151,7 +152,7 @@ class VanSim:
 
 
 async def run_mock(store: StateStore, scenario: str = "auto", track=None) -> None:
-    sim = VanSim(scenario=scenario)
+    sim = VanSim(scenario="day" if scenario == "storm" else scenario)
     # Start yield part-way through the day so "today" looks plausible.
     sim.yield_wh = 900.0 * max(0.0, min(1.0, (sim.hour(time.time()) - 6) / 15))
     last_slow = 0.0
@@ -176,8 +177,27 @@ async def run_mock(store: StateStore, scenario: str = "auto", track=None) -> Non
                 store.update("stream", readings["stream"])
                 store.update("starlink", readings["starlink"])
             if failing:
+                store.fail("warnings", "mock: no internet")
+            else:
+                store.update("warnings", {"warnings": [mock_warning(now)] if scenario == "storm" else [],
+                                          "in_force_nz": 1 if scenario == "storm" else 0})
+            if failing:
                 store.fail("weather", "mock: no internet")
             elif now - last_weather >= 1800:
                 last_weather = now
                 store.update("weather", mock_forecast(now, sim.lat, sim.lon))
         await asyncio.sleep(TICK_S)
+
+
+def mock_warning(now: float) -> dict:
+    """An orange wind warning over the van, already covering it (as the collector reports)."""
+    from datetime import datetime, timedelta
+
+    t = datetime.fromtimestamp(now).astimezone()
+    return {
+        "id": "mock.warning.1", "event": "wind", "headline": "Strong Wind Warning - Orange",
+        "severity": "Moderate", "colour": "Orange", "area": "Mackenzie Basin", "takeover": True,
+        "sent": (t - timedelta(hours=2)).isoformat(timespec="seconds"),
+        "onset": (t - timedelta(hours=1)).isoformat(timespec="seconds"),
+        "expires": (t + timedelta(hours=5)).replace(minute=0, second=0, microsecond=0).isoformat(timespec="seconds"),
+    }

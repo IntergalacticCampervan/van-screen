@@ -84,6 +84,8 @@ it's gitignored: never commit it. The main settings:
 | `VD_CHROMIUM_PATH` | Empty on a laptop. `/usr/bin/chromium` on the Pi |
 | `VD_TIMEZONE` | Time zone for the times shown, e.g. `Pacific/Auckland`. Empty means the system's zone |
 | `VD_STARLINK_TARGET` | The dish's local API (default `192.168.100.1:9200`). Empty turns Starlink off |
+| `VD_LOW_BATTERY_SOC` | House battery SoC at or under which the Low battery alert takes over. Default 50 (AGM) |
+| `VD_WARNINGS_ENABLED` | MetService severe weather warnings for the van's position (needs internet). Default `true` |
 | `VD_RADAR_ENABLED` | Rain radar from RainViewer every 5 min (needs internet). Default `true` |
 | `VD_MAP_ENABLED` | Fetch roads for the Trip map from OpenStreetMap (needs internet; areas seen are kept in `var/map/`). Default `true` |
 | `VD_WEATHER_ENABLED` | Fetch a forecast from Open-Meteo every 30 min (needs internet). Default `true` |
@@ -160,6 +162,19 @@ solid for heavy (40+), using RainViewer's published colour table. Drizzle under 
 isn't drawn. The coastline and big lakes (Natural Earth, public domain, in
 `van_display/data/coast.json`) and the nearest towns are drawn for orientation. Offline,
 the last frame shows with its age; after 3 hours the screen says "Radar unavailable".
+
+## Alerts
+
+Two screens take over the display while they're active, and it wakes every 5 minutes
+until they clear:
+- **Low battery:** the house battery at or under `VD_LOW_BATTERY_SOC` (50%) and not
+  charging, or a SmartShunt low-voltage / low-SoC alarm. It clears 3% above the threshold.
+- **Severe weather:** an orange or red MetService warning (public CAP feed, CC BY 4.0)
+  whose area contains the van, from issue to expiry. Watches don't take over. Warnings
+  are saved, so offline they still count until they expire.
+
+The display can't be woken from the Pi, so an alert appears at the display's next wake:
+within 15 minutes by day, 45 at night.
 
 ## Install on the Pi
 
@@ -265,10 +280,12 @@ van_display/
   mapdata.py          OpenStreetMap roads for the Trip map, cached on disk
   places.py           place names, offline (data/places.tsv from GeoNames)
   radar.py            RainViewer radar -> 1-bit overlay (+ radar_view.py; data/coast.json)
+  alerts.py           when the alert screens are active (+ alert_view.py)
+  screens.py          every screen, in button order
   sun.py              sunrise and sunset, computed locally
   schedule.py         which screen the display shows next, and how long it sleeps
-  view.py             state -> pre-formatted template fields (+ trip_view, weather_view)
-  collectors/         victron, gps, stream, starlink, weather, mock
+  view.py             state -> pre-formatted template fields (Home; shared helpers)
+  collectors/         victron, gps, stream, starlink, weather, warnings, mock
   render/             Chromium rendering, 4-grey and 1-bit conversion
   templates/          one HTML file per screen (logic-free; see docs/FIELDS.md)
 firmware/             ESPHome config for the reTerminal E1001
@@ -281,8 +298,7 @@ tests/
 
 Not built yet; the design leaves room for each:
 - **Meshtastic:** messages and nodes.
-- **Alert screens:** low battery and severe weather screens that take over automatically.
 
 To add a source, write a collector that calls `store.update(name, data)` and register
 its stale threshold in `Settings.stale_after()`. To add a screen, add a view function to
-`SCREENS` in `view.py`, a template, and its fields in `docs/FIELDS.md`.
+`SCREENS` in `screens.py`, a template, and its fields in `docs/FIELDS.md`.

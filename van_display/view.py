@@ -308,15 +308,11 @@ class Screen:
     needs: tuple[str, ...] = ()
 
 
-from .trip_view import trip_screen  # noqa: E402 (uses the helpers above)
-from .weather_view import weather_screen  # noqa: E402
-from .radar_view import radar_screen  # noqa: E402
+def __getattr__(name: str) -> Any:
+    """``view.SCREENS`` lives in screens.py (it imports every screen module, which import
+    this one); loaded on first use so either can be imported first."""
+    if name == "SCREENS":
+        from .screens import SCREENS
 
-# Order = button order.
-SCREENS: dict[str, Screen] = {
-    "home": Screen(home),
-    "trip": Screen(trip_screen, available=_source_enabled("gps"), needs=("roads",)),
-    "weather": Screen(weather_screen, available=_source_enabled("weather")),
-    "radar": Screen(radar_screen, available=_source_enabled("radar"), needs=("radar_image",)),
-    "starlink": Screen(starlink_screen, available=_source_enabled("starlink")),
-}
+        return SCREENS
+    raise AttributeError(name)

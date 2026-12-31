@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_prefix="VD_", extra="ignore")
 
     mode: Literal["mock", "live"] = "mock"
-    mock_scenario: Literal["auto", "day", "night", "driving", "low", "failing"] = "auto"
+    mock_scenario: Literal["auto", "day", "night", "driving", "low", "storm", "failing"] = "auto"
 
     host: str = "0.0.0.0"
     port: int = 8090
@@ -38,6 +38,11 @@ class Settings(BaseSettings):
     weather_enabled: bool = True
     weather_poll_s: float = 1800
 
+    # Alerts that take over the display
+    low_battery_soc: float = 50  # house battery SoC (%) at or under which to warn. AGM: 50
+    warnings_enabled: bool = True  # MetService severe weather warnings (needs internet)
+    warnings_poll_s: float = 600
+
     # Rain radar from RainViewer (needs internet)
     radar_enabled: bool = True
     radar_poll_s: float = 300
@@ -60,6 +65,7 @@ class Settings(BaseSettings):
     starlink_stale_s: float = 120
     weather_stale_s: float = 10800
     radar_stale_s: float = 1800
+    warnings_stale_s: float = 1800
 
     # Alternator estimate
     engine_running_v: float = 26.5  # 24 V chassis; 13.2 for a 12 V one
@@ -102,6 +108,7 @@ class Settings(BaseSettings):
             "starlink": self.starlink_stale_s,
             "weather": self.weather_stale_s,
             "radar": self.radar_stale_s,
+            "warnings": self.warnings_stale_s,
         }
 
     def chromium_executable(self) -> Optional[str]:

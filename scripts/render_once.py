@@ -16,7 +16,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from van_display.app import build_store  # noqa: E402
-from van_display.collectors.mock import START, VanSim  # noqa: E402
+from van_display.alerts import Alerts  # noqa: E402
+from van_display.collectors.mock import START, VanSim, mock_warning  # noqa: E402
 from van_display.collectors.weather import mock_forecast  # noqa: E402
 from van_display.mapdata import RoadCache  # noqa: E402
 from van_display.radar import RadarCache, mock_bands, overlay  # noqa: E402
@@ -25,7 +26,7 @@ from van_display.track import TrackStore, seed_mock_drive  # noqa: E402
 from van_display.config import Settings  # noqa: E402
 from van_display.render.renderer import Renderer, render_html  # noqa: E402
 
-SCENARIOS = ["day", "night", "driving", "low", "failing"]
+SCENARIOS = ["day", "night", "driving", "low", "storm", "failing"]
 OUT = Path("var/preview")
 
 
@@ -35,7 +36,7 @@ async def preview(scenario: str) -> None:
     clock = [time.time()]
     store = build_store(settings)
     store.clock = lambda: clock[0]
-    sim = VanSim(scenario="day" if scenario == "failing" else scenario)
+    sim = VanSim(scenario="day" if scenario in ("failing", "storm") else scenario)
     readings = sim.step(clock[0], 2.0)
     for source, data in readings.items():
         store.update(source, data)
@@ -49,6 +50,9 @@ async def preview(scenario: str) -> None:
         store.restore("weather", mock_forecast(clock[0], *START), clock[0] - 5 * 3600)  # offline: old cache
     else:
         store.update("weather", mock_forecast(clock[0], *START))
+    store.update("warnings", {"warnings": [mock_warning(clock[0])] if scenario == "storm" else []})
+    alerts = Alerts(settings.low_battery_soc)
+    store.extras["alerts"] = lambda: alerts.evaluate(store.sources, clock[0])
     history = {"avg_current_a": readings["shunt"]["current_a"], "avg_span_s": 1800}
     store.extras["outlook"] = lambda: outlook(
         store.sources, history, datetime.fromtimestamp(clock[0]).astimezone(), settings)
@@ -63,7 +67,9 @@ async def preview(scenario: str) -> None:
     else:
         store.fail("radar", "mock: no internet")
     try:
-        for name in renderer.screens:
+        for name, screen in renderer.screens.items():
+            if not screen.available(store.snapshot()):
+                continue  # e.g. an alert that isn't active in this scenario
             fields = renderer.fields(name)
             frame = await renderer.render(name, fields)
             (OUT / f"{name}-{scenario}.png").write_bytes(frame.grey4)

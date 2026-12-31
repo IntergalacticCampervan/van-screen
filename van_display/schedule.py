@@ -79,8 +79,9 @@ def decide(
         reason = f"button {action}"
     elif action == "refresh" and state.current in available:
         screen, reason = state.current, "button refresh"
-    elif alerts:
-        screen, reason = alerts[0], "alert"
+    elif alerts:  # several at once: take turns
+        nxt = (alerts.index(state.current) + 1) % len(alerts) if state.current in alerts else 0
+        screen, reason = alerts[nxt], "alert"
     elif state.current == "home" and rotation and action == "timer":
         state.rotation_pos = (state.rotation_pos + 1) % len(rotation)
         screen, reason = rotation[state.rotation_pos], "rotation"
