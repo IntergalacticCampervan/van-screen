@@ -147,7 +147,7 @@ uses data, so none is run. The same fields are used on Home and on the Starlink 
 |---|---|---|
 | `van.position_text` | `-44.0040, 170.4770` | Latitude, longitude. `—` without a fix |
 | `van.altitude_text` | `712 m` | |
-| `van.place_text` | `Lake Tekapo` / `8 km NE of Fairlie` / `—` | Where the van is, in words, from the last GPS fix. Worked out offline from a list of New Zealand places (GeoNames). At most 30 characters |
+| `van.place_text` | `Lake Tekapo` / `8 km NE of Fairlie` / `—` | Where the van is, in words, from the last GPS fix. Worked out offline from a list of New Zealand places (GeoNames). At most 25 characters |
 | `van.fix_text` | `GPS fix` / `No GPS fix` / `GPS unavailable` | |
 | `van.gps_class` | `""` / `stale` | |
 | `van.gps_stale_text` | `Data from 16:02 (12 min old)` | Optional |

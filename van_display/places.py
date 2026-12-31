@@ -12,7 +12,7 @@ from typing import Optional
 
 PLACES = Path(__file__).resolve().parent / "data" / "places.tsv"
 AT_KM = 2.0  # this close to a place, the van is "at" it
-MAX_LEN = 30  # characters the screens have room for
+MAX_LEN = 25  # characters the screens have room for (Home's GPS block)
 COMPASS = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")
 
 
