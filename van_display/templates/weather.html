@@ -83,14 +83,13 @@ svg { display:block; }
 <text x="397" y="98" text-anchor="start" font-size="23" >{{ weather.from_text }}</text>
 <text x="395" y="143" text-anchor="start" font-size="{{ weather.wind_size }}" >{{ weather.speed_text }}</text>
 <text x="397" y="171" text-anchor="start" font-size="18" >{{ weather.gust_text }}</text>
-<text x="552" y="78" text-anchor="start" font-size="16" >VIS</text>
-<text x="784" y="78" text-anchor="end" font-size="21" >{{ weather.visibility_text }}</text>
-<text x="552" y="109" text-anchor="start" font-size="16" >BASE AGL</text>
-<text x="784" y="109" text-anchor="end" font-size="21" >{{ weather.base_text }}</text>
-<text x="552" y="140" text-anchor="start" font-size="16" >DEW PT</text>
-<text x="784" y="140" text-anchor="end" font-size="21" >{{ weather.dew_text }}</text>
-<text x="552" y="171" text-anchor="start" font-size="16" >MSLP</text>
-<text x="784" y="171" text-anchor="end" font-size="21" >{{ weather.pressure_text }}</text>
+<!-- BASE AGL (cloud base) is left out until there's a source for it. -->
+<text x="552" y="84" text-anchor="start" font-size="16" >VIS</text>
+<text x="784" y="84" text-anchor="end" font-size="21" >{{ weather.visibility_text }}</text>
+<text x="552" y="127" text-anchor="start" font-size="16" >DEW PT</text>
+<text x="784" y="127" text-anchor="end" font-size="21" >{{ weather.dew_text }}</text>
+<text x="552" y="170" text-anchor="start" font-size="16" >MSLP</text>
+<text x="784" y="170" text-anchor="end" font-size="21" >{{ weather.pressure_text }}</text>
 <path fill="none" stroke="#000" stroke-width="3" d="M14 194H786" />
 <path fill="none" stroke="#000" stroke-width="2" d="M220 205V334" stroke-dasharray="2 6"/>
 <path fill="none" stroke="#000" stroke-width="2" d="M333 205V334" stroke-dasharray="2 6"/>

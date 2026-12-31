@@ -77,6 +77,7 @@ class Settings(BaseSettings):
     refresh_driving_s: int = 300
     refresh_day_s: int = 900
     refresh_night_s: int = 2700
+    refresh_night_from_hour: int = 22  # night (slower refresh) runs from this hour to sunrise
 
     # Rendering
     render: bool = True

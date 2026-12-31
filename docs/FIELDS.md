@@ -201,7 +201,7 @@ Uses `date_text`, `updated_text`, `mock_text` and `weather.*`. Numbers the layou
 
 Data: Open-Meteo (needs internet; CC BY 4.0, so keep the "Open-Meteo" credit). The
 "current" conditions are Open-Meteo's model for the van's position, not a weather
-station. Open-Meteo has no cloud base, so BASE AGL is always `—`. Sunrise and sunset are
+station. Open-Meteo has no cloud base, so the design's BASE AGL row is left out. Sunrise and sunset are
 worked out on the Pi from GPS, so they work offline. "At sunrise" and "full by" are
 estimates and carry `est.`.
 
@@ -224,7 +224,6 @@ readings stay, and the estimates that need the forecast are withheld. The night-
 | `weather.wind_size` | `39` / `33` | Font size: smaller for long speeds |
 | `weather.gust_text` | `GUST 23 kt` / `GUST —` | |
 | `weather.visibility_text` | `10+ km` / `2.5 km` / `800 m` | |
-| `weather.base_text` | `—` | Cloud base above ground: no source yet |
 | `weather.dew_text` | `9°C` | Dew point |
 | `weather.pressure_text` | `1016 hPa` | Mean sea level pressure |
 | `weather.hour_1.time_text`, `weather.hour_2.time_text`, `weather.hour_3.time_text`, `weather.hour_4.time_text`, `weather.hour_5.time_text`, `weather.hour_6.time_text` | `20:00` | The next six whole hours, local time. Each keeps its slot even with no data |

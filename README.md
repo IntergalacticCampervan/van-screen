@@ -174,7 +174,7 @@ until they clear:
   are saved, so offline they still count until they expire.
 
 The display can't be woken from the Pi, so an alert appears at the display's next wake:
-within 15 minutes by day, 45 at night.
+within 15 minutes by day, 45 at night (from 22:00).
 
 ## Install on the Pi
 
@@ -231,7 +231,17 @@ The firmware is [firmware/van-display.yaml](firmware/van-display.yaml), for ESPH
 2026.9.0 or newer.
 
 **How it behaves.** The display runs on its own battery:
-- It wakes every 15 minutes, downloads the screen, redraws, and sleeps again.
+- Each time it wakes, it asks the Pi what to show and how long to sleep, downloads the
+  screen, redraws, and sleeps again. The Pi decides by priority:
+
+  | When | Wakes every |
+  |---|---|
+  | An alert showing, driving, or the house battery within 5% of the low alert (or a SmartShunt alarm) | 5 min |
+  | Daytime | 15 min |
+  | Night: 22:00 until sunrise (`VD_REFRESH_NIGHT_FROM_HOUR`) | 45 min |
+
+  A low display battery doubles each interval (to at most an hour). The Pi can't wake the
+  display, so a change shows at its next wake.
 - The **right white button** wakes it at once. For the next ~20 s, **green** shows the
   next screen, **left white** the previous one, and **right white** refreshes.
 - If the Pi can't be reached, the last image stays on screen, and its "Updated hh:mm" line

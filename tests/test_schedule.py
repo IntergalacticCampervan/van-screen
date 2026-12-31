@@ -85,9 +85,39 @@ def test_sleep_by_priority(store):
     assert run(store, DisplayState(), now=MIDNIGHT)["sleep_s"] == 2700
 
 
-def test_no_gps_fix_counts_as_day(store):
+@pytest.mark.parametrize("hh, mm, sleep_s", [
+    (21, 30, 900),   # dark already (sunset ~21:23) but before 22:00: still day
+    (22, 0, 2700),   # night from 22:00
+    (3, 0, 2700),
+    (5, 30, 2700),   # before sunrise (~05:57)
+    (6, 30, 900),    # after sunrise
+    (19, 0, 900),
+])
+def test_night_runs_from_ten_pm_to_sunrise(store, hh, mm, sleep_s):
+    fill(store, shunt=ENGINE_OFF)
+    assert run(store, DisplayState(), now=datetime(2026, 12, 31, hh, mm, tzinfo=TZ))["sleep_s"] == sleep_s
+
+
+def test_without_gps_night_ends_at_six(store):
     fill(store, shunt=ENGINE_OFF, gps={"fix": False, "lat": None, "lon": None, "alt_m": None})
-    assert run(store, DisplayState(), now=MIDNIGHT)["sleep_s"] == 900
+    assert run(store, DisplayState(), now=MIDNIGHT)["sleep_s"] == 2700
+    assert run(store, DisplayState(), now=datetime(2026, 12, 31, 6, 30, tzinfo=TZ))["sleep_s"] == 900
+
+
+def test_watch_closely_at_night_when_the_battery_nears_the_low_alert(store):
+    fill(store, shunt={**ENGINE_OFF, "soc_pct": 54.0, "current_a": -3.0})
+    d = run(store, DisplayState(), now=MIDNIGHT)
+    assert d["sleep_s"] == 300 and d["reason"].endswith("battery near low")
+    fill(store, shunt={**ENGINE_OFF, "soc_pct": 54.0, "current_a": 4.0})  # charging: no need
+    assert run(store, DisplayState(), now=MIDNIGHT)["sleep_s"] == 2700
+    fill(store, shunt={**ENGINE_OFF, "soc_pct": 70.0, "current_a": -3.0})
+    assert run(store, DisplayState(), now=MIDNIGHT)["sleep_s"] == 2700
+
+
+def test_watch_closely_on_any_shunt_alarm(store):
+    fill(store, shunt={**ENGINE_OFF, "alarm": "low_starter_voltage"})
+    d = run(store, DisplayState(), now=MIDNIGHT)
+    assert d["sleep_s"] == 300 and d["reason"].endswith("battery alarm")
 
 
 def test_low_display_battery_stretches_sleep(parked):

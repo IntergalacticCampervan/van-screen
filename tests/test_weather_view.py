@@ -44,7 +44,7 @@ def test_current_conditions_and_wind_dial():
     assert (w["from_text"], w["wind_deg"], w["wind_opacity"]) == ("NW 310°", 310, 1)
     assert (w["speed_text"], w["gust_text"]) == ("14 kt", "GUST 23 kt")
     assert (w["visibility_text"], w["dew_text"], w["pressure_text"]) == ("10+ km", "9°C", "1016 hPa")
-    assert w["base_text"] == "—"  # Open-Meteo has no cloud base
+    assert "base_text" not in w  # no cloud base source: the row is left out
     assert w["status_opacity"] == 0 and w["status_text"] == ""
 
 

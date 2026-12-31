@@ -3,7 +3,8 @@
 # It runs on its own battery, so it spends most of its time in deep sleep:
 #   - Each time it wakes it asks the Pi what to show and how long to sleep
 #     (GET ${server}/api/display). The Pi decides by priority: an alert takes over and
-#     refreshes every 5 min, driving every 5 min, daytime every 15, night every 45, and
+#     refreshes every 5 min, driving every 5 min, daytime every 15, night (22:00 to
+#     sunrise) every 45, and
 #     Home alternates with the other screens. If the Pi doesn't answer, it shows Home
 #     and sleeps ${fallback_sleep_s} s.
 #   - The RIGHT white button wakes it at once. While it's awake (~20 s after a button

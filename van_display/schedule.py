@@ -8,8 +8,10 @@ The display calls ``GET /api/display?action=…&battery=…`` each time it wakes
 - ``next`` / ``prev`` (buttons): step through the available screens.
 - ``refresh`` (button): the current screen again.
 
-Sleep length follows priority: alert < driving < daytime < night. A low display battery
-stretches every interval.
+Sleep length follows priority: alert, driving and "watch closely" (battery nearing the
+low alert, or a SmartShunt alarm) 5 min; daytime 15 min; night (22:00 until sunrise)
+45 min. A low display battery doubles every interval (to at most an hour). The Pi can't wake the display, so a change shows at its
+next wake.
 """
 from __future__ import annotations
 
@@ -26,8 +28,12 @@ class ScheduleConfig:
     driving_s: int = 300
     day_s: int = 900
     night_s: int = 2700
+    night_from_hour: int = 22  # night starts at this local hour and lasts until sunrise
     low_display_battery_v: float = 3.55
     engine_running_v: float = 26.5
+    # Watch closely (alert_s) when the house battery is this close to the low alert...
+    low_battery_soc: float = 50.0
+    watch_margin_pct: float = 5.0
 
 
 @dataclass
@@ -50,11 +56,35 @@ def driving(snapshot: dict[str, Any], engine_running_v: float) -> bool:
     return speed is not None and speed >= 10
 
 
-def dark(snapshot: dict[str, Any], now: datetime) -> bool:
+def watch_closely(snapshot: dict[str, Any], config: ScheduleConfig) -> Optional[str]:
+    """Something may need attention before the next normal wake: the house battery nearing
+    the low alert while discharging, or any SmartShunt alarm (e.g. a low starter battery).
+    The display can't be woken from the Pi, so the only lever is a shorter sleep."""
+    shunt = snapshot["sources"].get("shunt") or {}
+    data = shunt.get("data") or {}
+    if shunt.get("stale") or not data:
+        return None
+    if data.get("alarm"):
+        return "battery alarm"
+    soc, current = data.get("soc_pct"), data.get("current_a")
+    if soc is not None and current is not None and current < -0.3 \
+            and soc <= config.low_battery_soc + config.watch_margin_pct:
+        return "battery near low"
+    return None
+
+
+def night(snapshot: dict[str, Any], now: datetime, from_hour: int = 22) -> bool:
+    """From ``from_hour`` (22:00) until sunrise, local time. Without a GPS fix to work
+    out sunrise, until 06:00."""
+    if now.hour >= from_hour:
+        return True
+    if now.hour >= 12:
+        return False
     gps = (snapshot["sources"].get("gps") or {}).get("data") or {}
     if not gps.get("fix"):
-        return False  # unknown: treat as day (refresh more, not less)
-    return bool(sun.is_dark(now, gps["lat"], gps["lon"]))
+        return now.hour < 6
+    rise, sett = sun.next_sun_events(now, gps["lat"], gps["lon"])
+    return bool(rise and sett and rise < sett)  # morning, before sunrise
 
 
 def decide(
@@ -92,7 +122,9 @@ def decide(
         sleep_s, why = config.alert_s, "alert active"
     elif driving(snapshot, config.engine_running_v):
         sleep_s, why = config.driving_s, "driving"
-    elif dark(snapshot, now):
+    elif (watch := watch_closely(snapshot, config)) is not None:
+        sleep_s, why = config.alert_s, watch
+    elif night(snapshot, now, config.night_from_hour):
         sleep_s, why = config.night_s, "night"
     else:
         sleep_s, why = config.day_s, "day"

@@ -4,8 +4,8 @@ rain chart, the next three days, sunrise and sunset, and the battery outlook.
 Layout from the designer's Canter Weather design (docs/design/canter-weather/); the
 formatting follows their bind_weather.prepare. Data:
 - Current conditions and the forecast: Open-Meteo's model for the van's position (not a
-  weather station), CC BY 4.0 (credited on screen). Open-Meteo has no cloud base, so
-  BASE AGL is always "—".
+  weather station), CC BY 4.0 (credited on screen). Open-Meteo has no cloud base, so the
+  design's BASE AGL row is left out.
 - Sunrise and sunset: worked out on the Pi from GPS, so they work offline.
 - "At sunrise" and "full by": estimates (outlook.py), always with "est.".
 
@@ -102,7 +102,6 @@ def _current(cur: dict[str, Any]) -> dict[str, Any]:
         "wind_opacity": int(pointer),
         "wind_deg": deg,
         "visibility_text": _visibility(cur.get("visibility")),
-        "base_text": DASH,  # Open-Meteo has no cloud base
         "dew_text": _number(cur.get("dew_point_2m"), "°C"),
         "pressure_text": _number(cur.get("pressure_msl"), " hPa"),
     }

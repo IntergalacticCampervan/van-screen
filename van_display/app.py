@@ -174,7 +174,8 @@ def create_app(settings: Optional[Settings] = None, *, start_background: bool = 
     schedule_config = ScheduleConfig(
         alert_s=settings.refresh_alert_s, driving_s=settings.refresh_driving_s,
         day_s=settings.refresh_day_s, night_s=settings.refresh_night_s,
-        engine_running_v=settings.engine_running_v,
+        engine_running_v=settings.engine_running_v, low_battery_soc=settings.low_battery_soc,
+        night_from_hour=settings.refresh_night_from_hour,
     )
 
     app = FastAPI(title="van-display", lifespan=lifespan)
