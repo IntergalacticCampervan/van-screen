@@ -43,6 +43,12 @@ class Settings(BaseSettings):
     # Only valid if solar is the only possible charger: no shore-power charger etc.
     load_estimate: bool = False
 
+    # Display refresh (seconds), by priority
+    refresh_alert_s: int = 300
+    refresh_driving_s: int = 300
+    refresh_day_s: int = 900
+    refresh_night_s: int = 2700
+
     # Rendering
     render: bool = True
     renderer: Literal["playwright", "cli"] = "playwright"

@@ -13,8 +13,9 @@ tests/test_view.py checks they match.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime, timezone, tzinfo
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 from zoneinfo import ZoneInfo
 
 DASH = "—"
@@ -236,4 +237,17 @@ def home(snapshot: dict[str, Any], *, timezone_name: str = "") -> dict[str, Any]
     }
 
 
-SCREENS = {"home": home}
+@dataclass(frozen=True)
+class Screen:
+    """A screen: its field builder, and how the scheduler treats it."""
+
+    fields: Callable[..., dict[str, Any]]
+    rotate: bool = True  # shown by timed rotation (Home is shown between the others)
+    alert: bool = False  # takes over while available
+    available: Callable[[dict[str, Any]], bool] = lambda snapshot: True
+
+
+# Order = button order.
+SCREENS: dict[str, Screen] = {
+    "home": Screen(home),
+}

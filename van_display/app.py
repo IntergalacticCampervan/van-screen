@@ -2,6 +2,7 @@
 
 GET /api/state               all data, with a timestamp and stale flag per source
 GET /api/screens             screen names, in button order
+GET /api/display?action=…    the display asks what to show next and how long to sleep
 GET /screen/<name>.png       latest finished 4-grey image (never waits for a render)
 GET /screen/<name>.png?depth=1   the same image, 1-bit (thresholded), for the E1001
 GET /screen/<name>.html      live HTML of a screen, for designers to preview in a browser
@@ -13,8 +14,10 @@ from __future__ import annotations
 import asyncio
 import logging
 from contextlib import asynccontextmanager
+from datetime import datetime
 from email.utils import formatdate
 from typing import Optional
+from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse
@@ -22,6 +25,7 @@ from fastapi.responses import HTMLResponse
 from .collectors.base import supervise
 from .config import Settings
 from .render.renderer import Renderer, render_html
+from .schedule import DisplayState, ScheduleConfig, decide
 from .state import StateStore
 
 log = logging.getLogger(__name__)
@@ -90,6 +94,13 @@ def create_app(settings: Optional[Settings] = None, *, start_background: bool = 
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
 
+    display_state = DisplayState()
+    schedule_config = ScheduleConfig(
+        alert_s=settings.refresh_alert_s, driving_s=settings.refresh_driving_s,
+        day_s=settings.refresh_day_s, night_s=settings.refresh_night_s,
+        engine_running_v=settings.engine_running_v,
+    )
+
     app = FastAPI(title="van-display", lifespan=lifespan)
     app.state.store, app.state.renderer, app.state.settings = store, renderer, settings
 
@@ -133,6 +144,22 @@ def create_app(settings: Optional[Settings] = None, *, start_background: bool = 
             headers={"Last-Modified": formatdate(frame.rendered_at, usegmt=True), "Cache-Control": "no-cache"},
         )
 
+    @app.get("/api/display")
+    def display(action: str = "timer", battery: Optional[float] = None) -> dict:
+        """Called by the display on every wake: which screen to show, how long to sleep."""
+        if action not in ("timer", "boot", "next", "prev", "refresh"):
+            raise HTTPException(400, "action must be timer, boot, next, prev or refresh")
+        now = datetime.now(ZoneInfo(settings.timezone)) if settings.timezone else datetime.now().astimezone()
+        decision = decide(
+            store.snapshot(), renderer.screens, display_state,
+            action=action, now=now, battery_v=battery, config=schedule_config,
+        )
+        log.info(
+            "display %s -> %s, sleep %ds (%s)%s", action, decision["screen"], decision["sleep_s"], decision["reason"],
+            f", display battery {battery:.2f} V" if battery is not None else "",
+        )
+        return decision
+
     @app.get("/healthz")
     def healthz() -> dict:
         return {
@@ -140,6 +167,11 @@ def create_app(settings: Optional[Settings] = None, *, start_background: bool = 
             "mode": settings.mode,
             "rendered": {name: frame.rendered_at for name, frame in renderer.frames.items()},
             "render_error": renderer.last_error,
+            "display": {
+                "current": display_state.current,
+                "battery_v": display_state.last_battery_v,
+                "last_seen": display_state.last_seen.isoformat(timespec="seconds") if display_state.last_seen else None,
+            },
         }
 
     return app

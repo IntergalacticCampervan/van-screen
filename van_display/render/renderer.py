@@ -183,7 +183,7 @@ class Renderer:
         self.last_error: Optional[str] = None
 
     def fields(self, name: str) -> dict[str, Any]:
-        return self.screens[name](self.store.snapshot(), timezone_name=self.settings.timezone)
+        return self.screens[name].fields(self.store.snapshot(), timezone_name=self.settings.timezone)
 
     def load_previous(self) -> None:
         """Serve images from the last run straight away, until the first new render."""
@@ -212,7 +212,10 @@ class Renderer:
             os.replace(tmp, target)  # atomic: readers never see half a file
 
     async def render_changed(self) -> None:
-        for name in self.screens:
+        snapshot = self.store.snapshot()
+        for name, screen in self.screens.items():
+            if not screen.available(snapshot):
+                continue
             fields = self.fields(name)
             if fields == self._last_fields.get(name) and name in self.frames:
                 continue
