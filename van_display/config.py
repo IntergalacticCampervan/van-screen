@@ -30,10 +30,15 @@ class Settings(BaseSettings):
     tunnel_ready_url: str = "http://127.0.0.1:20241/ready"
     stream_poll_s: float = 60
 
+    # Starlink dish local gRPC API. Empty to disable.
+    starlink_target: str = "192.168.100.1:9200"
+    starlink_poll_s: float = 30
+
     # A source is stale when its newest reading is older than this
     victron_stale_s: float = 60
     gps_stale_s: float = 120
     stream_stale_s: float = 180
+    starlink_stale_s: float = 120
 
     # Alternator estimate
     engine_running_v: float = 26.5  # 24 V chassis; 13.2 for a 12 V one
@@ -76,6 +81,7 @@ class Settings(BaseSettings):
             "mppt": self.victron_stale_s,
             "gps": self.gps_stale_s,
             "stream": self.stream_stale_s,
+            "starlink": self.starlink_stale_s,
         }
 
     def chromium_executable(self) -> Optional[str]:

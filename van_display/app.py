@@ -34,7 +34,11 @@ log = logging.getLogger(__name__)
 def build_store(settings: Settings) -> StateStore:
     enabled = {}
     if settings.mode == "live":
-        enabled = {"shunt": bool(settings.shunt_mac and settings.shunt_key), "mppt": bool(settings.mppt_mac and settings.mppt_key)}
+        enabled = {
+            "shunt": bool(settings.shunt_mac and settings.shunt_key),
+            "mppt": bool(settings.mppt_mac and settings.mppt_key),
+            "starlink": bool(settings.starlink_target),
+        }
     return StateStore(
         settings.stale_after(),
         enabled=enabled,
@@ -57,7 +61,7 @@ def collector_tasks(store: StateStore, settings: Settings) -> list[asyncio.Task]
     if settings.mode == "mock":
         from .collectors.mock import run_mock
 
-        start("mock", lambda: run_mock(store, settings.mock_scenario), ["shunt", "mppt", "gps", "stream"])
+        start("mock", lambda: run_mock(store, settings.mock_scenario), ["shunt", "mppt", "gps", "stream", "starlink"])
         return tasks
 
     from .collectors.gps import run_gps
@@ -72,6 +76,10 @@ def collector_tasks(store: StateStore, settings: Settings) -> list[asyncio.Task]
         log.warning("no Victron devices configured (VD_SHUNT_MAC/KEY, VD_MPPT_MAC/KEY)")
     start("gps", lambda: run_gps(store, settings.gps_url, settings.gps_poll_s), ["gps"])
     start("stream", lambda: run_stream(store, settings.camera_url, settings.tunnel_ready_url, settings.stream_poll_s), ["stream"])
+    if settings.starlink_target:
+        from .collectors.starlink import run_starlink
+
+        start("starlink", lambda: run_starlink(store, settings.starlink_target, settings.starlink_poll_s), ["starlink"])
     return tasks
 
 

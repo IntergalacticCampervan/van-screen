@@ -120,17 +120,26 @@ current minus battery current. Otherwise it's `—`.
 
 ### Starlink: `starlink.*`
 
-There's no Starlink collector yet, so today these are always the "Not set up" values.
-When there is one, the rates will be the latest *measured* results (no speed test is run
-for a render).
+Read from the dish's local API every 30 s. **The rates are the traffic passing through
+the dish right now, not the connection's capacity.** Capacity needs a speed test, which
+uses data, so none is run. The same fields are used on Home and on the Starlink screen.
 
 | Field | Example | Notes |
 |---|---|---|
-| `starlink.state_text` | `Online` / `Offline` / `Unknown` / `Not set up` | Home's CSS keys on `Offline` |
+| `starlink.state_text` | `Online` / `Offline` / `Unknown` / `Not set up` | `Offline` only when the dish confirms it. Home's CSS keys on `Offline` |
+| `starlink.big_state_text` | `ONLINE` / `OFFLINE` | Upper-case copy for the Starlink screen's headline |
+| `starlink.detail_text` | `Searching` / `Obstructed` / `Stowed` | Why the dish says it's offline. Optional |
 | `starlink.class` | `""` / `stale` / `disabled` | |
-| `starlink.download_text` | `87 Mb/s` / `0 Mb/s` / `—` | Measured download rate. Eight characters at most |
-| `starlink.upload_text` | `12 Mb/s` / `—` | Measured upload rate |
+| `starlink.download_text` | `3.8 Mb/s` / `87 Mb/s` / `0 Mb/s` / `—` | Download traffic now. Eight characters at most |
+| `starlink.upload_text` | `0.2 Mb/s` / `—` | Upload traffic now |
+| `starlink.download_value_text` | `3.8` | The number alone, for layouts that print the unit separately |
+| `starlink.upload_value_text` | `0.2` | |
+| `starlink.latency_value_text` | `18` | Ping to the Starlink point of presence, in ms |
+| `starlink.obstruction_text` | `11.6%` / `—` | Share of the sky view that's obstructed |
+| `starlink.alerts_text` | `Is heating, Thermal throttle` | The dish's active alerts. Optional |
+| `starlink.contact_text` | `Last contact 20:31` / `No contact yet` | When the dish last answered |
 | `starlink.age_text` | `10m old` | Only when stale. Seven characters at most |
+| `starlink.stale_text` | `Data from 20:21 (10 min old)` / `Not set up` | Optional |
 
 ### Van status: `van.*`
 
@@ -147,6 +156,11 @@ for a render).
 | `van.stream_class` | `""` / `stale` | |
 | `van.stream_stale_text` | `Data from 16:02 (12 min old)` | Optional |
 | `van.stream_status_text` | `OK` / `stale` / `waiting` | |
+
+## Starlink screen (`starlink.html`)
+
+Uses the header fields (`date_text`, `time_text`, `updated_text`, `mock_text`) and the
+`starlink.*` fields above.
 
 ## Adding a screen (for developers)
 

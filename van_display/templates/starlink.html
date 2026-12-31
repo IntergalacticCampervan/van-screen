@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Canter • Starlink • {{ date_text }} {{ time_text }}</title>
+<style>
+html, body { width:800px; height:480px; overflow:hidden; margin:0; }
+body { background:#fff; color:#000; -webkit-font-smoothing:none; }
+svg { display:block; }
+text { font-family:"JetBrains Mono","DejaVu Sans Mono",monospace; font-weight:700; fill:#000; font-variant-ligatures:none; }
+.line { fill:none; stroke:#000; stroke-width:2; }
+.mid { text-anchor:middle; } .end { text-anchor:end; }
+.opt:empty, .opt:empty + .back, .agebar, .agetext { display:none; }
+.stale .agebar, .disabled .agebar, .stale .agetext, .disabled .agetext { display:inline; }
+.stale .value { font-style:italic; }
+.stale .note, .disabled .note { display:none; }
+.agetext { fill:#fff; }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480">
+<rect width="800" height="480" fill="#fff"/>
+<!-- Header (shared by all screens) -->
+<path d="M15 10H188L175 41H15Z"/>
+<text x="28" y="33" style="font-size:22px;fill:#fff">STARLINK</text>
+<text x="202" y="32" style="font-size:19px">CANTER</text>
+<text class="mid opt" x="420" y="32" style="font-size:16px">{{ mock_text }}</text>
+<path class="line back" d="M365 13H475V39H365Z"/>
+<text class="end" x="590" y="32" style="font-size:18px">{{ date_text }}</text>
+<path class="line" d="M608 13V39"/>
+<text class="end" x="785" y="33" style="font-size:21px">{{ updated_text }}</text>
+<path d="M14 49.5H786" stroke="#000" stroke-width="3"/>
+
+<g class="{{ starlink.class }}">
+  <text x="16" y="110" style="font-size:19px">INTERNET</text>
+  <text class="value" x="13" y="201" style="font-size:78px">{{ starlink.big_state_text }}</text>
+  <text class="opt" x="16" y="228" style="font-size:18px">{{ starlink.detail_text }}</text>
+  <text class="end" x="784" y="109" style="font-size:19px">OBSTRUCTED</text>
+  <text class="end value" x="784" y="198" style="font-size:62px">{{ starlink.obstruction_text }}</text>
+  <path class="line" d="M14 238H786 M268 260V393 M531 260V393 M14 416H786"/>
+  <text class="mid" x="138" y="289" style="font-size:21px">DOWN NOW</text>
+  <text class="mid value" x="138" y="355" style="font-size:56px">{{ starlink.download_value_text }}</text>
+  <text class="mid" x="138" y="391" style="font-size:21px">Mb/s</text>
+  <text class="mid" x="398" y="289" style="font-size:21px">UP NOW</text>
+  <text class="mid value" x="398" y="355" style="font-size:56px">{{ starlink.upload_value_text }}</text>
+  <text class="mid" x="398" y="391" style="font-size:21px">Mb/s</text>
+  <text class="mid" x="658" y="289" style="font-size:21px">LATENCY</text>
+  <text class="mid value" x="658" y="355" style="font-size:56px">{{ starlink.latency_value_text }}</text>
+  <text class="mid" x="658" y="391" style="font-size:21px">ms</text>
+  <text class="note" x="14" y="456" style="font-size:17px">Traffic now, not a speed test</text>
+  <text class="opt" x="14" y="476" style="font-size:16px">{{ starlink.alerts_text }}</text>
+  <rect class="agebar" x="14" y="436" width="420" height="28"/>
+  <text class="agetext" x="24" y="456" style="font-size:18px">{{ starlink.stale_text }}</text>
+  <text class="end" x="785" y="456" style="font-size:20px">{{ starlink.contact_text }}</text>
+</g>
+</svg>
+</body>
+</html>

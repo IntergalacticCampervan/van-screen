@@ -118,3 +118,14 @@ def test_template_uses_only_real_fields(store):
     fill(store)
     html = render_html("home", home(store.snapshot()))
     assert "at least" in html
+
+
+def test_every_screen_renders_with_only_real_fields(store):
+    """StrictUndefined: any template naming a missing field fails here."""
+    from van_display.render.renderer import render_html
+    from van_display.view import SCREENS
+
+    fill(store)
+    for name, screen in SCREENS.items():
+        html = render_html(name, screen.fields(store.snapshot()))
+        assert "{{" not in html, name

@@ -139,6 +139,13 @@ class VanSim:
             },
             "gps": {"fix": True, "lat": round(self.lat, 6), "lon": round(self.lon, 6), "alt_m": 712.0},
             "stream": {"camera_up": True, "tunnel_connected": True},
+            "starlink": {
+                "state": "CONNECTED", "online": True,
+                "download_mbps": round(self.rng.uniform(0.2, 6.0), 2),
+                "upload_mbps": round(self.rng.uniform(0.1, 2.5), 2),
+                "latency_ms": round(self.rng.uniform(22, 45), 1),
+                "obstructed_pct": 1.4, "signal_quality": 0.95, "alerts": [],
+            },
         }
 
 
@@ -159,7 +166,9 @@ async def run_mock(store: StateStore, scenario: str = "auto") -> None:
             if failing:
                 store.update("gps", {"fix": False, "lat": None, "lon": None, "alt_m": None})
                 store.update("stream", {"camera_up": True, "tunnel_connected": False})
+                store.fail("starlink", "mock: dish not answering")
             else:
                 store.update("gps", readings["gps"])
                 store.update("stream", readings["stream"])
+                store.update("starlink", readings["starlink"])
         await asyncio.sleep(TICK_S)

@@ -119,24 +119,67 @@ def _short_age(age_s: Optional[float]) -> str:
     return f"{round(age_s / 86400)}d old"
 
 
-def starlink_fields(source: Optional[dict[str, Any]], tz: Optional[tzinfo]) -> dict[str, str]:
-    """Starlink: download/upload are the latest *measured* rates; never run a test per render.
+def _rate(mbps: Optional[float], unit: bool = True) -> str:
+    if mbps is None:
+        return DASH
+    text = "0" if mbps == 0 else f"{mbps:.1f}" if mbps < 10 else f"{mbps:.0f}"
+    return f"{text} Mb/s" if unit else text
 
-    No Starlink collector exists yet, so today this is always "Not set up".
-    """
+
+def starlink_fields(source: Optional[dict[str, Any]], tz: Optional[tzinfo]) -> dict[str, str]:
+    """Starlink. The rates are the traffic passing through the dish right now, not a speed
+    test (a test costs data, so none is run)."""
     if source is None or source["status"] == "disabled":
-        return {"state_text": "Not set up", "class": "disabled", "download_text": DASH, "upload_text": DASH, "age_text": ""}
+        return {
+            "state_text": "Not set up", "class": "disabled", "download_text": DASH, "upload_text": DASH,
+            "age_text": "", "big_state_text": "NOT SET UP", "detail_text": "", "obstruction_text": DASH,
+            "download_value_text": DASH, "upload_value_text": DASH, "latency_value_text": DASH,
+            "alerts_text": "", "contact_text": "", "stale_text": "Not set up",
+        }
     data = source["data"] or {}
     online = data.get("online")
     state = "Online" if online else "Offline" if online is False else "Unknown"
     stale = source["status"] != "ok"
+    seen = _local(source["updated_at"], tz)
+    _, stale_text, _ = _source_flags(source, tz)
+    latency = data.get("latency_ms")
     return {
         "state_text": state,
         "class": "stale" if stale else "",
-        "download_text": _num(data.get("download_mbps"), ".0f", "Mb/s"),
-        "upload_text": _num(data.get("upload_mbps"), ".0f", "Mb/s"),
+        "download_text": _rate(data.get("download_mbps")),
+        "upload_text": _rate(data.get("upload_mbps")),
         "age_text": _short_age(source["age_s"]) if stale else "",
+        "big_state_text": state.upper(),
+        # Why it's offline, from the dish: Searching, Obstructed, Stowed…
+        "detail_text": "" if online or not data.get("state") else data["state"].replace("_", " ").capitalize(),
+        "obstruction_text": _num(data.get("obstructed_pct"), ".1f") + ("%" if data.get("obstructed_pct") is not None else ""),
+        "download_value_text": _rate(data.get("download_mbps"), unit=False),
+        "upload_value_text": _rate(data.get("upload_mbps"), unit=False),
+        "latency_value_text": f"{latency:.0f}" if latency is not None else DASH,
+        "alerts_text": ", ".join(a.replace("_", " ").capitalize() for a in data.get("alerts") or []),
+        "contact_text": f"Last contact {seen.strftime('%H:%M')}" if seen else "No contact yet",
+        "stale_text": stale_text,
     }
+
+
+def common(snapshot: dict[str, Any], tz: Optional[tzinfo]) -> dict[str, str]:
+    """Header fields every screen shares."""
+    generated = _local(snapshot["generated_at"], tz) or datetime.now(timezone.utc)
+    return {
+        "date_text": generated.strftime("%a %-d %b"),
+        "time_text": generated.strftime("%H:%M"),
+        "updated_text": f"Updated {generated.strftime('%H:%M')}",
+        "mock_text": "MOCK DATA" if snapshot["mode"] == "mock" else "",
+    }
+
+
+def starlink_screen(snapshot: dict[str, Any], *, timezone_name: str = "") -> dict[str, Any]:
+    tz = _tz(timezone_name)
+    return {**common(snapshot, tz), "starlink": starlink_fields(snapshot["sources"].get("starlink"), tz)}
+
+
+def _source_enabled(name: str) -> Callable[[dict[str, Any]], bool]:
+    return lambda snapshot: (snapshot["sources"].get(name) or {}).get("status", "disabled") != "disabled"
 
 
 def home(snapshot: dict[str, Any], *, timezone_name: str = "") -> dict[str, Any]:
@@ -250,4 +293,5 @@ class Screen:
 # Order = button order.
 SCREENS: dict[str, Screen] = {
     "home": Screen(home),
+    "starlink": Screen(starlink_screen, available=_source_enabled("starlink")),
 }

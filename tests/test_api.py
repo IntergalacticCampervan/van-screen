@@ -57,7 +57,7 @@ def test_view_and_html_preview(app, client):
 
 
 def test_screens_list(client):
-    assert client.get("/api/screens").json() == {"screens": ["home"]}
+    assert client.get("/api/screens").json()["screens"][0] == "home"
 
 
 def test_previous_run_images_are_served_on_startup(tmp_path):
