@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     weather_enabled: bool = True
     weather_poll_s: float = 1800
 
+    # Rain radar from RainViewer (needs internet)
+    radar_enabled: bool = True
+    radar_poll_s: float = 300
+
     # Roads under the Trip map, from OpenStreetMap (needs internet; kept for offline use)
     map_enabled: bool = True
 
@@ -55,6 +59,7 @@ class Settings(BaseSettings):
     stream_stale_s: float = 180
     starlink_stale_s: float = 120
     weather_stale_s: float = 10800
+    radar_stale_s: float = 1800
 
     # Alternator estimate
     engine_running_v: float = 26.5  # 24 V chassis; 13.2 for a 12 V one
@@ -96,6 +101,7 @@ class Settings(BaseSettings):
             "stream": self.stream_stale_s,
             "starlink": self.starlink_stale_s,
             "weather": self.weather_stale_s,
+            "radar": self.radar_stale_s,
         }
 
     def chromium_executable(self) -> Optional[str]:

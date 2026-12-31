@@ -27,6 +27,7 @@ from .collectors.base import supervise
 from .config import Settings
 from .history import BatteryHistory
 from .mapdata import RoadCache
+from .radar import RadarCache
 from .outlook import outlook
 from .render.renderer import Renderer, render_html
 from .schedule import DisplayState, ScheduleConfig, decide
@@ -44,6 +45,7 @@ def build_store(settings: Settings) -> StateStore:
             "mppt": bool(settings.mppt_mac and settings.mppt_key),
             "starlink": bool(settings.starlink_target),
             "weather": settings.weather_enabled,
+            "radar": settings.radar_enabled,
         }
     return StateStore(
         settings.stale_after(),
@@ -73,8 +75,20 @@ def build_track(settings: Settings) -> TrackStore:
 
 
 def collector_tasks(store: StateStore, settings: Settings, track: Optional[TrackStore] = None,
-                    roads: Optional[RoadCache] = None) -> list[asyncio.Task]:
+                    roads: Optional[RoadCache] = None, radar: Optional[RadarCache] = None) -> list[asyncio.Task]:
     tasks = []
+    if radar is not None and settings.radar_enabled:
+        from .radar import run_radar, run_radar_mock
+
+        if settings.mode == "mock":
+            def center():
+                gps = store.sources["gps"].data or {}
+                return (gps["lat"], gps["lon"]) if gps.get("fix") else None
+
+            tasks.append(asyncio.create_task(run_radar_mock(store, radar, center), name="radar"))
+        else:
+            tasks.append(asyncio.create_task(
+                supervise("radar", lambda: run_radar(store, radar, settings.radar_poll_s), store, ["radar"]), name="radar"))
     if roads is not None and track is not None and settings.map_enabled:
         from .mapdata import run_map
 
@@ -129,12 +143,14 @@ def create_app(settings: Optional[Settings] = None, *, start_background: bool = 
     renderer = Renderer(store, settings)
     roads = RoadCache(Path(settings.output_dir).parent / "map")
     renderer.context["roads"] = roads
+    radar = RadarCache(Path(settings.output_dir).parent / "radar")
+    renderer.context["radar_image"] = radar
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         tasks: list[asyncio.Task] = []
         if start_background:
-            tasks = collector_tasks(store, settings, track, roads)
+            tasks = collector_tasks(store, settings, track, roads, radar)
             if settings.render:
                 tasks.append(asyncio.create_task(renderer.run(), name="renderer"))
             else:

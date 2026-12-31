@@ -16,13 +16,17 @@ OUT = Path(__file__).resolve().parent.parent / "van_display" / "data" / "places.
 # Populated places, minus historical (PPLH), abandoned (PPLQ), destroyed (PPLW),
 # religious (PPLR), farm villages (PPLF) and unnamed areas.
 KEEP = {"PPL", "PPLA", "PPLA2", "PPLA3", "PPLA4", "PPLC", "PPLL", "PPLS", "PPLX"}
+# Known errors in the GeoNames data, by geonameid.
+BAD = {
+    "2180221",  # "Waikowhai", pop. 5550, in the Southern Alps: an Auckland suburb misplaced
+}
 
 
 def main(src: str) -> None:
     rows = []
     with open(src, encoding="utf-8", newline="") as f:
         for r in csv.reader(f, delimiter="\t", quoting=csv.QUOTE_NONE):
-            if len(r) < 15 or r[6] != "P" or r[7] not in KEEP:
+            if len(r) < 15 or r[6] != "P" or r[7] not in KEEP or r[0] in BAD:
                 continue
             name = r[1].strip()
             if not name or "\t" in name:

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Canter • Radar • {{ date_text }} {{ time_text }}</title>
+<style>
+html, body { width:800px; height:480px; overflow:hidden; margin:0; }
+body { background:#fff; color:#000; -webkit-font-smoothing:none; }
+svg { display:block; }
+text { font-family:"JetBrains Mono","DejaVu Sans Mono",monospace; font-weight:700; fill:#000; font-variant-ligatures:none; }
+.line { fill:none; stroke:#000; stroke-width:2; }
+.mid { text-anchor:middle; } .end { text-anchor:end; }
+.opt:empty, .opt:empty + .back { display:none; }
+.halo { paint-order:stroke; stroke:#fff; stroke-width:4px; stroke-linejoin:round; }
+.none { display:none; }
+.message { display:none; }
+.unavailable .map, .unavailable .panel { display:none; }
+.unavailable .message { display:inline; }
+.agebar, .agetext { display:none; }
+.stale .agebar, .stale .agetext { display:inline; }
+.stale .value { font-style:italic; }
+.agetext { fill:#fff; }
+#radar { image-rendering:pixelated; }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480">
+<defs>
+  <!-- The same black-and-white patterns the radar overlay is drawn with -->
+  <pattern id="light" width="4" height="4" patternUnits="userSpaceOnUse">
+    <rect x="0" y="0" width="1" height="1"/><rect x="2" y="2" width="1" height="1"/>
+  </pattern>
+  <pattern id="moderate" width="4" height="4" patternUnits="userSpaceOnUse">
+    <rect x="0" y="0" width="1" height="1"/><rect x="3" y="1" width="1" height="1"/>
+    <rect x="2" y="2" width="1" height="1"/><rect x="1" y="3" width="1" height="1"/>
+  </pattern>
+  <clipPath id="frame"><rect x="16" y="67" width="488" height="331"/></clipPath>
+</defs>
+<rect width="800" height="480" fill="#fff"/>
+<!-- Header (shared by all screens) -->
+<path d="M15 10H188L175 41H15Z"/>
+<text x="28" y="33" style="font-size:22px;fill:#fff">RADAR</text>
+<text x="202" y="32" style="font-size:19px">CANTER</text>
+<text class="mid opt" x="420" y="32" style="font-size:16px">{{ mock_text }}</text>
+<path class="line back" d="M365 13H475V39H365Z"/>
+<text class="end" x="590" y="32" style="font-size:18px">{{ date_text }}</text>
+<path class="line" d="M608 13V39"/>
+<text class="end" x="785" y="33" style="font-size:21px">{{ updated_text }}</text>
+<path d="M14 49.5H786" stroke="#000" stroke-width="3"/>
+
+<g class="{{ radar.class }}">
+  <!-- Map: coast and lakes, then the rain (white where it rains, patterned), then towns and the van -->
+  <g class="map">
+    <g clip-path="url(#frame)" fill="none" stroke="#000" stroke-linejoin="round">
+      <path stroke-width="2" d="{{ radar.coast_path }}"/>
+      <path stroke-width="1.5" d="{{ radar.lakes_path }}"/>
+      <image id="radar" x="16" y="67" width="488" height="331" href="{{ radar.image_url }}"/>
+    </g>
+    <g class="{{ radar.town_1.class }}">
+      <rect transform="translate({{ radar.town_1.x }} {{ radar.town_1.y }})" x="-4" y="-4" width="8" height="8" stroke="#fff" stroke-width="2"/>
+      <text class="halo" x="{{ radar.town_1.label_x }}" y="{{ radar.town_1.label_y }}" style="font-size:16px">{{ radar.town_1.name_text }}</text>
+    </g>
+    <g class="{{ radar.town_2.class }}">
+      <rect transform="translate({{ radar.town_2.x }} {{ radar.town_2.y }})" x="-4" y="-4" width="8" height="8" stroke="#fff" stroke-width="2"/>
+      <text class="halo" x="{{ radar.town_2.label_x }}" y="{{ radar.town_2.label_y }}" style="font-size:16px">{{ radar.town_2.name_text }}</text>
+    </g>
+    <g class="{{ radar.town_3.class }}">
+      <rect transform="translate({{ radar.town_3.x }} {{ radar.town_3.y }})" x="-4" y="-4" width="8" height="8" stroke="#fff" stroke-width="2"/>
+      <text class="halo" x="{{ radar.town_3.label_x }}" y="{{ radar.town_3.label_y }}" style="font-size:16px">{{ radar.town_3.name_text }}</text>
+    </g>
+    <g class="{{ radar.town_4.class }}">
+      <rect transform="translate({{ radar.town_4.x }} {{ radar.town_4.y }})" x="-4" y="-4" width="8" height="8" stroke="#fff" stroke-width="2"/>
+      <text class="halo" x="{{ radar.town_4.label_x }}" y="{{ radar.town_4.label_y }}" style="font-size:16px">{{ radar.town_4.name_text }}</text>
+    </g>
+    <g transform="translate({{ radar.van_x }} {{ radar.van_y }})">
+      <circle r="14" fill="#fff"/>
+      <circle r="6"/>
+      <path stroke="#000" stroke-width="3" fill="none" d="M-20 0H-8M8 0H20M0 -20V-8M0 8V20"/>
+    </g>
+    <path class="line" d="M14 85V65H34 M486 65H506V85 M14 380V400H34 M486 400H506V380"/>
+    <rect x="24" y="68" width="24" height="40" fill="#fff"/>
+    <text x="30" y="102" style="font-size:18px">N</text>
+    <path d="M35 76L30 83H40Z" stroke="#000" stroke-width="2"/>
+    <rect x="24" y="338" width="150" height="40" fill="#fff"/>
+    <path class="line" d="{{ radar.scale_path }}"/>
+    <text x="31" y="354" style="font-size:16px">{{ radar.scale_text }}</text>
+    <text class="end halo" x="500" y="82" style="font-size:12px">{{ radar.credit_text }}</text>
+    <rect class="agebar" x="150" y="361" width="342" height="24"/>
+    <text class="agetext mid" x="321" y="379" style="font-size:16px">{{ radar.stale_text }}</text>
+  </g>
+
+  <!-- Frame time and legend -->
+  <g class="panel">
+    <path class="line" d="M522 65V400"/>
+    <text x="543" y="91" style="font-size:19px">RADAR FRAME</text>
+    <text class="value" x="540" y="151" style="font-size:52px">{{ radar.frame_time_text }}</text>
+    <text class="value" x="543" y="195" style="font-size:21px">{{ radar.age_text }}</text>
+    <rect x="544" y="242" width="42" height="27" fill="url(#light)" stroke="#000" stroke-width="2"/>
+    <text x="604" y="264" style="font-size:22px">Light</text>
+    <rect x="544" y="292" width="42" height="27" fill="url(#moderate)" stroke="#000" stroke-width="2"/>
+    <text x="604" y="314" style="font-size:22px">Moderate</text>
+    <rect x="543" y="341" width="44" height="29"/>
+    <text x="604" y="364" style="font-size:22px">Heavy</text>
+  </g>
+
+  <!-- No radar -->
+  <g class="message">
+    <path class="line" d="M15 97V70H42 M758 70H785V97 M15 382V409H42 M758 409H785V382"/>
+    <text class="mid" x="400" y="223" style="font-size:57px">{{ radar.unavailable_text }}</text>
+    <text class="mid" x="400" y="279" style="font-size:31px">{{ radar.reason_text }}</text>
+  </g>
+</g>
+
+<path class="line" d="M14 414H786"/>
+<g class="{{ van.gps_class }}">
+  <text x="14" y="455" style="font-size:16px">LOCATION</text>
+  <text class="value" x="104" y="456" style="font-size:22px">{{ van.place_text }}</text>
+  <text class="end" x="785" y="456" style="font-size:20px">{{ van.fix_text }}</text>
+</g>
+</svg>
+</body>
+</html>

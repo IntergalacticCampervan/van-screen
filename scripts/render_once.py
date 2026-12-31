@@ -19,6 +19,7 @@ from van_display.app import build_store  # noqa: E402
 from van_display.collectors.mock import START, VanSim  # noqa: E402
 from van_display.collectors.weather import mock_forecast  # noqa: E402
 from van_display.mapdata import RoadCache  # noqa: E402
+from van_display.radar import RadarCache, mock_bands, overlay  # noqa: E402
 from van_display.outlook import outlook  # noqa: E402
 from van_display.track import TrackStore, seed_mock_drive  # noqa: E402
 from van_display.config import Settings  # noqa: E402
@@ -53,6 +54,14 @@ async def preview(scenario: str) -> None:
         store.sources, history, datetime.fromtimestamp(clock[0]).astimezone(), settings)
     renderer = Renderer(store, settings)
     renderer.context["roads"] = RoadCache(Path("var/map"))  # whatever the server has cached
+    radar = RadarCache(OUT / "tmp" / f"radar-{scenario}")
+    renderer.context["radar_image"] = radar
+    if scenario != "failing":  # failing: no internet, so no radar
+        meta = {"frame_time": int(clock[0] // 600 * 600), "center": list(START), "fetched_at": clock[0]}
+        radar.save(overlay(mock_bands(clock[0])), meta)
+        store.update("radar", meta)
+    else:
+        store.fail("radar", "mock: no internet")
     try:
         for name in renderer.screens:
             fields = renderer.fields(name)

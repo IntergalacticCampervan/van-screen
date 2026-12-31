@@ -219,6 +219,39 @@ estimated honestly, its field says why instead.
 | `weather.soc_at_sunrise_note_text` | `Needs battery size (VD_BATTERY_AH)` / `Learning the overnight draw` / `Engine running` | Optional: why there's no estimate |
 | `weather.full_by_text` | `est. full by 14:30` / `est. full Fri 10:15` / `est. not full by sunset` / `Full now` / `Full-by needs VD_SOLAR_WP` | When the battery should be full again from solar, up to the next sunset. Optional |
 
+## Radar screen (`radar.html`)
+
+Header fields, `van.place_text` and `van.fix_text` from Home, and `radar.*`. Rain radar
+from RainViewer (needs internet; credit it on screen), refreshed every 5 minutes, at the
+best detail the free API gives: about 215 km across. The display is 1-bit, so the three
+rain bands are black-and-white patterns already drawn into the overlay image: dots =
+light (15–29 dBZ, about 0.5–2.5 mm/h), hatching = moderate (30–39 dBZ), solid = heavy
+(40 dBZ and up). Use the same patterns in the legend (`radar.html` defines them).
+Drizzle under 15 dBZ isn't drawn.
+
+`radar.class` picks the layout: `""` or `stale` show the map; `unavailable` shows the
+message instead (no frame yet, or the last one is over 3 hours old).
+
+| Field | Example | Notes |
+|---|---|---|
+| `radar.class` | `""` / `stale` / `unavailable` | `stale` when the frame is over 30 min old |
+| `radar.image_url` | `data:image/png;base64,…` | The rain overlay, 488×331 px, for `x=16 y=67` with `image-rendering:pixelated`. White under the patterns where it rains, transparent elsewhere. Empty when unavailable |
+| `radar.frame_time_text` | `19:45` | When the radar frame was taken |
+| `radar.age_text` | `8 min old` | |
+| `radar.stale_text` | `Radar from 19:15 (45 min old)` | Optional |
+| `radar.unavailable_text` | `Radar unavailable` | Empty while there's a frame |
+| `radar.reason_text` | `No internet` / `Waiting for GPS` / `Waiting for the first frame` / `Last radar 5 h old` | Empty while there's a frame |
+| `radar.coast_path` | `M16 120L40 118…` | Coastline in the frame, as one SVG path (Natural Earth, simplified). Clip to the frame |
+| `radar.lakes_path` | | Large lakes, the same way |
+| `radar.van_x`, `radar.van_y` | `260`, `232` | The van's position: the frame is centred on where it was when the radar was fetched |
+| `radar.town_1.name_text`, `radar.town_2.name_text`, `radar.town_3.name_text`, `radar.town_4.name_text` | `Twizel` | Up to four towns (over 1,000 people) for orientation, spaced apart and clear of the corners |
+| `radar.town_1.class`, `radar.town_2.class`, `radar.town_3.class`, `radar.town_4.class` | `""` / `none` | `none` when there's no town for that slot: hide it |
+| `radar.town_1.x`, `radar.town_2.x`, `radar.town_3.x`, `radar.town_4.x`, `radar.town_1.y`, `radar.town_2.y`, `radar.town_3.y`, `radar.town_4.y` | `191`, `295` | Town marker position |
+| `radar.town_1.label_x`, `radar.town_2.label_x`, `radar.town_3.label_x`, `radar.town_4.label_x`, `radar.town_1.label_y`, `radar.town_2.label_y`, `radar.town_3.label_y`, `radar.town_4.label_y` | `201`, `300` | Where its name goes (left-aligned text), beside the marker |
+| `radar.scale_text` | `50 km` | |
+| `radar.scale_path` | `M31 364V374H145V364` | Scale bar at that length |
+| `radar.credit_text` | `Weather data by RainViewer` | Required while the radar is shown |
+
 ## Adding a screen (for developers)
 
 1. Write a function in `van_display/view.py` that turns a state snapshot into fields, and

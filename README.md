@@ -84,6 +84,7 @@ it's gitignored: never commit it. The main settings:
 | `VD_CHROMIUM_PATH` | Empty on a laptop. `/usr/bin/chromium` on the Pi |
 | `VD_TIMEZONE` | Time zone for the times shown, e.g. `Pacific/Auckland`. Empty means the system's zone |
 | `VD_STARLINK_TARGET` | The dish's local API (default `192.168.100.1:9200`). Empty turns Starlink off |
+| `VD_RADAR_ENABLED` | Rain radar from RainViewer every 5 min (needs internet). Default `true` |
 | `VD_MAP_ENABLED` | Fetch roads for the Trip map from OpenStreetMap (needs internet; areas seen are kept in `var/map/`). Default `true` |
 | `VD_WEATHER_ENABLED` | Fetch a forecast from Open-Meteo every 30 min (needs internet). Default `true` |
 | `VD_BATTERY_AH` | House battery capacity, for "at sunrise". `0` (default) works it out from the SmartShunt's Ah used and SoC |
@@ -149,6 +150,16 @@ when parked in town, main roads only for a long drive.
 "LOCATION Lake Tekapo" / "8 km NE of Fairlie" comes from **GeoNames**' list of New Zealand
 places (CC BY 4.0), shipped in `van_display/data/places.tsv`, so it works offline. Rebuild
 it with `scripts/build_places.py` (instructions inside).
+
+## The rain radar
+
+From RainViewer's free API (personal use; credited on screen). Zoom 7 is the most it
+serves, so the map is about 215 km across, centred on the van. The display is 1-bit, so
+rain is drawn as patterns: dots for light (15–29 dBZ), hatching for moderate (30–39),
+solid for heavy (40+), using RainViewer's published colour table. Drizzle under 15 dBZ
+isn't drawn. The coastline and big lakes (Natural Earth, public domain, in
+`van_display/data/coast.json`) and the nearest towns are drawn for orientation. Offline,
+the last frame shows with its age; after 3 hours the screen says "Radar unavailable".
 
 ## Install on the Pi
 
@@ -253,6 +264,7 @@ van_display/
   track.py            van-display's own GPS track (Trip screen)
   mapdata.py          OpenStreetMap roads for the Trip map, cached on disk
   places.py           place names, offline (data/places.tsv from GeoNames)
+  radar.py            RainViewer radar -> 1-bit overlay (+ radar_view.py; data/coast.json)
   sun.py              sunrise and sunset, computed locally
   schedule.py         which screen the display shows next, and how long it sleeps
   view.py             state -> pre-formatted template fields (+ trip_view, weather_view)
@@ -268,7 +280,6 @@ tests/
 ## Planned
 
 Not built yet; the design leaves room for each:
-- **Radar:** RainViewer, centred on our position, converted to grey bands.
 - **Meshtastic:** messages and nodes.
 - **Alert screens:** low battery and severe weather screens that take over automatically.
 
