@@ -34,11 +34,24 @@ class Settings(BaseSettings):
     starlink_target: str = "192.168.100.1:9200"
     starlink_poll_s: float = 30
 
+    # Forecast from Open-Meteo (needs internet; the last one is kept for offline use)
+    weather_enabled: bool = True
+    weather_poll_s: float = 1800
+
+    # Battery outlook estimates (Weather screen)
+    battery_ah: float = 0  # house battery capacity; 0 = work it out from the SmartShunt
+    solar_wp: float = 0  # total panel watts (peak); 0 = no "full by" estimate
+    solar_tilt: float = 0  # panel tilt in degrees; 0 = flat on the roof
+    solar_azimuth: float = 180  # Open-Meteo convention: 0 = facing south, 180 = north
+    solar_derate: float = 0.75  # real output vs rated: heat, dirt, wiring
+    solar_max_a: float = 20  # the controller's maximum charge current (MPPT 100/20: 20 A)
+
     # A source is stale when its newest reading is older than this
     victron_stale_s: float = 60
     gps_stale_s: float = 120
     stream_stale_s: float = 180
     starlink_stale_s: float = 120
+    weather_stale_s: float = 10800
 
     # Alternator estimate
     engine_running_v: float = 26.5  # 24 V chassis; 13.2 for a 12 V one
@@ -79,6 +92,7 @@ class Settings(BaseSettings):
             "gps": self.gps_stale_s,
             "stream": self.stream_stale_s,
             "starlink": self.starlink_stale_s,
+            "weather": self.weather_stale_s,
         }
 
     def chromium_executable(self) -> Optional[str]:

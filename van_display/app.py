@@ -25,6 +25,8 @@ from fastapi.responses import HTMLResponse
 
 from .collectors.base import supervise
 from .config import Settings
+from .history import BatteryHistory
+from .outlook import outlook
 from .render.renderer import Renderer, render_html
 from .schedule import DisplayState, ScheduleConfig, decide
 from .state import StateStore
@@ -40,6 +42,7 @@ def build_store(settings: Settings) -> StateStore:
             "shunt": bool(settings.shunt_mac and settings.shunt_key),
             "mppt": bool(settings.mppt_mac and settings.mppt_key),
             "starlink": bool(settings.starlink_target),
+            "weather": settings.weather_enabled,
         }
     return StateStore(
         settings.stale_after(),
@@ -77,7 +80,7 @@ def collector_tasks(store: StateStore, settings: Settings, track: Optional[Track
     if settings.mode == "mock":
         from .collectors.mock import run_mock
 
-        start("mock", lambda: run_mock(store, settings.mock_scenario, track), ["shunt", "mppt", "gps", "stream", "starlink"])
+        start("mock", lambda: run_mock(store, settings.mock_scenario, track), ["shunt", "mppt", "gps", "stream", "starlink", "weather"])
         return tasks
 
     from .collectors.gps import run_gps
@@ -96,6 +99,12 @@ def collector_tasks(store: StateStore, settings: Settings, track: Optional[Track
         from .collectors.starlink import run_starlink
 
         start("starlink", lambda: run_starlink(store, settings.starlink_target, settings.starlink_poll_s), ["starlink"])
+    if settings.weather_enabled:
+        from .collectors.weather import run_weather
+
+        cache = Path(settings.output_dir).parent / "weather.json"
+        start("weather", lambda: run_weather(
+            store, cache, settings.weather_poll_s, settings.solar_tilt, settings.solar_azimuth), ["weather"])
     return tasks
 
 
@@ -105,6 +114,11 @@ def create_app(settings: Optional[Settings] = None, *, start_background: bool = 
     track = build_track(settings)
     tz = ZoneInfo(settings.timezone) if settings.timezone else None
     store.extras["trip"] = lambda: track.today(tz)
+    history = BatteryHistory()
+    store.listeners.append(history.listener)
+    store.extras["history"] = history.summary
+    store.extras["outlook"] = lambda: outlook(
+        store.sources, history.summary(), datetime.now(tz) if tz else datetime.now().astimezone(), settings)
     renderer = Renderer(store, settings)
 
     @asynccontextmanager

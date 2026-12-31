@@ -83,6 +83,11 @@ it's gitignored: never commit it. The main settings:
 | `VD_KEEP_BROWSER_OPEN` | `true` holds Chromium open between renders. That makes renders faster, but holds ~300 MB on the Pi, so it's off by default |
 | `VD_CHROMIUM_PATH` | Empty on a laptop. `/usr/bin/chromium` on the Pi |
 | `VD_TIMEZONE` | Time zone for the times shown, e.g. `Pacific/Auckland`. Empty means the system's zone |
+| `VD_STARLINK_TARGET` | The dish's local API (default `192.168.100.1:9200`). Empty turns Starlink off |
+| `VD_WEATHER_ENABLED` | Fetch a forecast from Open-Meteo every 30 min (needs internet). Default `true` |
+| `VD_BATTERY_AH` | House battery capacity, for "at sunrise". `0` (default) works it out from the SmartShunt's Ah used and SoC |
+| `VD_SOLAR_WP` | Total panel watts, for "full by" and the daytime "at sunrise". `0` (default) leaves them out |
+| `VD_SOLAR_TILT`, `VD_SOLAR_AZIMUTH` | Panel tilt (0 = flat) and direction (0 = south, 180 = north) |
 
 Data goes stale after 60 s without a Victron broadcast, 120 s for GPS, and 180 s for
 stream status. Images are re-rendered at most every 5 minutes
@@ -118,6 +123,19 @@ real alternator current is higher. That's why the figure is always shown as
 - the result is above 0.5 A.
 
 Otherwise the screen says why it's missing, e.g. "Engine off" or "Solar data stale".
+
+## The battery outlook (Weather screen)
+
+Both figures are estimates and always say `est.`:
+- **At sunrise:** the battery's charge at the next sunrise. At night it carries on the
+  last 30 minutes' average battery current. In daylight it adds the forecast's solar until
+  sunset, less the van's current load, then takes that load off until sunrise.
+- **Full by:** when solar should have put back the Ah used since full: the forecast's
+  sunlight on the panels × `VD_SOLAR_WP` × 0.75, capped at the MPPT's 20 A, less the van's
+  load. It looks no further than the next sunset.
+
+Sunrise and sunset are worked out on the Pi from the GPS position, so they work offline.
+Without internet, the last forecast is shown from `var/weather.json`, marked with its age.
 
 ## Install on the Pi
 
@@ -217,10 +235,15 @@ van_display/
   app.py              HTTP API, and starts collectors and the renderer
   state.py            shared state, stale logic, /api/state schema
   estimates.py        alternator lower bound
-  view.py             state -> pre-formatted template fields
-  collectors/         victron.py, gps.py, stream.py, mock.py
+  outlook.py          sunrise/sunset, "at sunrise" and "full by" estimates
+  history.py          running average of the battery current
+  track.py            van-display's own GPS track (Trip screen)
+  sun.py              sunrise and sunset, computed locally
+  schedule.py         which screen the display shows next, and how long it sleeps
+  view.py             state -> pre-formatted template fields (+ trip_view, weather_view)
+  collectors/         victron, gps, stream, starlink, weather, mock
   render/             Chromium rendering, 4-grey and 1-bit conversion
-  templates/          home.html, base.css (logic-free; see docs/FIELDS.md)
+  templates/          one HTML file per screen (logic-free; see docs/FIELDS.md)
 firmware/             ESPHome config for the reTerminal E1001
 deploy/               systemd unit and the Pi install script
 scripts/render_once.py
@@ -230,12 +253,7 @@ tests/
 ## Planned
 
 Not built yet; the design leaves room for each:
-- **Trip screen:** track, distance, speed, altitude, stream status. This needs one small
-  read-only status endpoint in Mount Zoom's logger, and we'll ask before adding it.
 - **Radar:** RainViewer, centred on our position, converted to grey bands.
-- **Forecasts:** weather, sunrise and sunset, "will we last the night" and solar
-  "full by" estimates.
-- **Starlink:** status over its local gRPC API.
 - **Meshtastic:** messages and nodes.
 - **Alert screens:** low battery and severe weather screens that take over automatically.
 

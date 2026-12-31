@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Canter • Weather • {{ date_text }} {{ time_text }}</title>
+<style>
+html, body { width:800px; height:480px; overflow:hidden; margin:0; }
+body { background:#fff; color:#000; -webkit-font-smoothing:none; }
+svg { display:block; }
+text { font-family:"JetBrains Mono","DejaVu Sans Mono",monospace; font-weight:700; fill:#000; font-variant-ligatures:none; }
+.line { fill:none; stroke:#000; stroke-width:2; }
+.mid { text-anchor:middle; } .end { text-anchor:end; }
+.opt:empty, .opt:empty + .back { display:none; }
+.agebar, .agetext { display:none; }
+.stale .agebar, .stale .agetext { display:inline; }
+.stale .legend { display:none; }
+.stale .value { font-style:italic; }
+.agetext { fill:#fff; }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480">
+<rect width="800" height="480" fill="#fff"/>
+<!-- Header (shared by all screens) -->
+<path d="M15 10H188L175 41H15Z"/>
+<text x="28" y="33" style="font-size:22px;fill:#fff">WEATHER</text>
+<text x="202" y="32" style="font-size:19px">CANTER</text>
+<text class="mid opt" x="420" y="32" style="font-size:16px">{{ mock_text }}</text>
+<path class="line back" d="M365 13H475V39H365Z"/>
+<text class="end" x="590" y="32" style="font-size:18px">{{ date_text }}</text>
+<path class="line" d="M608 13V39"/>
+<text class="end" x="785" y="33" style="font-size:21px">{{ updated_text }}</text>
+<path d="M14 49.5H786" stroke="#000" stroke-width="3"/>
+
+<g class="{{ weather.class }}">
+<!-- Next six hours: time, temperature, chance of rain -->
+<text class="mid" x="78" y="96" style="font-size:19px">{{ weather.hour_1.time_text }}</text>
+<text class="mid value" x="78" y="151" style="font-size:39px">{{ weather.hour_1.temp_text }}</text>
+<text class="mid value" x="78" y="188" style="font-size:21px">{{ weather.hour_1.rain_text }}</text>
+<text class="mid" x="206" y="96" style="font-size:19px">{{ weather.hour_2.time_text }}</text>
+<text class="mid value" x="206" y="151" style="font-size:39px">{{ weather.hour_2.temp_text }}</text>
+<text class="mid value" x="206" y="188" style="font-size:21px">{{ weather.hour_2.rain_text }}</text>
+<text class="mid" x="334" y="96" style="font-size:19px">{{ weather.hour_3.time_text }}</text>
+<text class="mid value" x="334" y="151" style="font-size:39px">{{ weather.hour_3.temp_text }}</text>
+<text class="mid value" x="334" y="188" style="font-size:21px">{{ weather.hour_3.rain_text }}</text>
+<text class="mid" x="462" y="96" style="font-size:19px">{{ weather.hour_4.time_text }}</text>
+<text class="mid value" x="462" y="151" style="font-size:39px">{{ weather.hour_4.temp_text }}</text>
+<text class="mid value" x="462" y="188" style="font-size:21px">{{ weather.hour_4.rain_text }}</text>
+<text class="mid" x="590" y="96" style="font-size:19px">{{ weather.hour_5.time_text }}</text>
+<text class="mid value" x="590" y="151" style="font-size:39px">{{ weather.hour_5.temp_text }}</text>
+<text class="mid value" x="590" y="188" style="font-size:21px">{{ weather.hour_5.rain_text }}</text>
+<text class="mid" x="718" y="96" style="font-size:19px">{{ weather.hour_6.time_text }}</text>
+<text class="mid value" x="718" y="151" style="font-size:39px">{{ weather.hour_6.temp_text }}</text>
+<text class="mid value" x="718" y="188" style="font-size:21px">{{ weather.hour_6.rain_text }}</text>
+<path class="line" d="M14 218H786 M345 233V409 M14 421H786"/>
+
+<!-- Next three days -->
+<text x="19" y="263" style="font-size:20px">{{ weather.day_1.name_text }}</text>
+<text class="value" x="85" y="263" style="font-size:20px">{{ weather.day_1.summary_text }}</text>
+<text class="end value" x="320" y="263" style="font-size:21px">{{ weather.day_1.range_text }}</text>
+<text x="19" y="328" style="font-size:20px">{{ weather.day_2.name_text }}</text>
+<text class="value" x="85" y="328" style="font-size:20px">{{ weather.day_2.summary_text }}</text>
+<text class="end value" x="320" y="328" style="font-size:21px">{{ weather.day_2.range_text }}</text>
+<text x="19" y="393" style="font-size:20px">{{ weather.day_3.name_text }}</text>
+<text class="value" x="85" y="393" style="font-size:20px">{{ weather.day_3.summary_text }}</text>
+<text class="end value" x="320" y="393" style="font-size:21px">{{ weather.day_3.range_text }}</text>
+
+<!-- Footer. Open-Meteo's licence (CC BY 4.0) needs the credit. -->
+<text class="mid legend" x="400" y="460" style="font-size:16px">°C / rain · Open-Meteo</text>
+<rect class="agebar" x="196" y="440" width="408" height="28"/>
+<text class="agetext mid" x="400" y="460" style="font-size:16px">{{ weather.stale_text }}</text>
+</g>
+
+<!-- Battery outlook (estimates; the text carries "est.") -->
+<text x="367" y="256" style="font-size:19px">AT SUNRISE</text>
+<text x="364" y="314" style="font-size:49px">{{ weather.soc_at_sunrise_text }}</text>
+<text class="opt" x="368" y="340" style="font-size:16px">{{ weather.soc_at_sunrise_note_text }}</text>
+<text x="368" y="388" style="font-size:26px">{{ weather.full_by_text }}</text>
+
+<text x="16" y="460" style="font-size:21px">{{ weather.sunrise_text }}</text>
+<text class="end" x="785" y="460" style="font-size:21px">{{ weather.sunset_text }}</text>
+</svg>
+</body>
+</html>

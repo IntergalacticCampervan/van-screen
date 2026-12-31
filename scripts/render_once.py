@@ -10,12 +10,15 @@ from __future__ import annotations
 import asyncio
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from van_display.app import build_store  # noqa: E402
 from van_display.collectors.mock import START, VanSim  # noqa: E402
+from van_display.collectors.weather import mock_forecast  # noqa: E402
+from van_display.outlook import outlook  # noqa: E402
 from van_display.track import TrackStore, seed_mock_drive  # noqa: E402
 from van_display.config import Settings  # noqa: E402
 from van_display.render.renderer import Renderer, render_html  # noqa: E402
@@ -25,7 +28,8 @@ OUT = Path("var/preview")
 
 
 async def preview(scenario: str) -> None:
-    settings = Settings(mode="mock", output_dir=OUT / "tmp")
+    # A made-up panel size, so the preview shows a "full by" estimate.
+    settings = Settings(_env_file=None, mode="mock", output_dir=OUT / "tmp", solar_wp=400)
     clock = [time.time()]
     store = build_store(settings)
     store.clock = lambda: clock[0]
@@ -39,6 +43,13 @@ async def preview(scenario: str) -> None:
     track = TrackStore(clock=lambda: clock[0])
     seed_mock_drive(track, START, clock[0])
     store.extras["trip"] = lambda: track.today()
+    if scenario == "failing":
+        store.restore("weather", mock_forecast(clock[0], *START), clock[0] - 5 * 3600)  # offline: old cache
+    else:
+        store.update("weather", mock_forecast(clock[0], *START))
+    history = {"avg_current_a": readings["shunt"]["current_a"], "avg_span_s": 1800}
+    store.extras["outlook"] = lambda: outlook(
+        store.sources, history, datetime.fromtimestamp(clock[0]).astimezone(), settings)
     renderer = Renderer(store, settings)
     try:
         for name in renderer.screens:

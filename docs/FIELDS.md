@@ -185,6 +185,32 @@ moving time are worked out from successive fixes, and they always carry `est.`.
 | `trip.speed_text` | `est. 72 km/h` / `Parked` / `—` | From the last two fixes; `—` when they're too old |
 | `trip.moving_text` | `est. 3 h 07 m` | Time spent moving today |
 
+## Weather screen (`weather.html`)
+
+Header fields, and `weather.*`. The forecast comes from Open-Meteo (needs internet; data
+CC BY 4.0, so keep the "Open-Meteo" credit on screen). The last forecast is kept on disk:
+offline it's still shown, marked stale, and hours already past are skipped. Sunrise and
+sunset are worked out on the Pi from the van's position, so they work offline.
+
+"At sunrise" and "full by" are estimates and always carry `est.`. When one can't be
+estimated honestly, its field says why instead.
+
+| Field | Example | Notes |
+|---|---|---|
+| `weather.hour_1.time_text`, `weather.hour_2.time_text`, `weather.hour_3.time_text`, `weather.hour_4.time_text`, `weather.hour_5.time_text`, `weather.hour_6.time_text` | `20:00` | The next six whole hours, local time. `—` past the end of the forecast |
+| `weather.hour_1.temp_text`, `weather.hour_2.temp_text`, `weather.hour_3.temp_text`, `weather.hour_4.temp_text`, `weather.hour_5.temp_text`, `weather.hour_6.temp_text` | `14°` | Temperature, °C. A minus sign, never `-0` |
+| `weather.hour_1.rain_text`, `weather.hour_2.rain_text`, `weather.hour_3.rain_text`, `weather.hour_4.rain_text`, `weather.hour_5.rain_text`, `weather.hour_6.rain_text` | `30%` | Chance of rain in that hour |
+| `weather.day_1.name_text`, `weather.day_2.name_text`, `weather.day_3.name_text` | `FRI` | The next three days, starting tomorrow |
+| `weather.day_1.summary_text`, `weather.day_2.summary_text`, `weather.day_3.summary_text` | `Rain` / `Part cloud` / `Thunder` | At most 10 characters |
+| `weather.day_1.range_text`, `weather.day_2.range_text`, `weather.day_3.range_text` | `9 / 15°` | Low / high, °C |
+| `weather.class` | `""` / `stale` | `stale` when the forecast is over 3 h old, or there isn't one yet |
+| `weather.stale_text` | `Data from 14:53 (5 h old)` / `No forecast yet: needs internet` | Optional |
+| `weather.sunrise_text` | `Sunrise 05:57` | The next sunrise |
+| `weather.sunset_text` | `Sunset 21:23` | The next sunset |
+| `weather.soc_at_sunrise_text` | `est. 46%` / `—` | Battery charge at the next sunrise. At night: the last 30 min's average current carried on. In daylight: forecast solar until sunset, then the van's load overnight |
+| `weather.soc_at_sunrise_note_text` | `Needs battery size (VD_BATTERY_AH)` / `Learning the overnight draw` / `Engine running` | Optional: why there's no estimate |
+| `weather.full_by_text` | `est. full by 14:30` / `est. full Fri 10:15` / `est. not full by sunset` / `Full now` / `Full-by needs VD_SOLAR_WP` | When the battery should be full again from solar, up to the next sunset. Optional |
+
 ## Adding a screen (for developers)
 
 1. Write a function in `van_display/view.py` that turns a state snapshot into fields, and

@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from ..state import StateStore
+from .weather import mock_forecast
 
 CAPACITY_AH = 200.0
 TICK_S = 2.0
@@ -154,6 +155,7 @@ async def run_mock(store: StateStore, scenario: str = "auto", track=None) -> Non
     # Start yield part-way through the day so "today" looks plausible.
     sim.yield_wh = 900.0 * max(0.0, min(1.0, (sim.hour(time.time()) - 6) / 15))
     last_slow = 0.0
+    last_weather = 0.0
     while True:
         now = time.time()
         readings = sim.step(now, TICK_S)
@@ -173,4 +175,9 @@ async def run_mock(store: StateStore, scenario: str = "auto", track=None) -> Non
                     track.add(readings["gps"]["lat"], readings["gps"]["lon"], readings["gps"]["alt_m"])
                 store.update("stream", readings["stream"])
                 store.update("starlink", readings["starlink"])
+            if failing:
+                store.fail("weather", "mock: no internet")
+            elif now - last_weather >= 1800:
+                last_weather = now
+                store.update("weather", mock_forecast(now, sim.lat, sim.lon))
         await asyncio.sleep(TICK_S)

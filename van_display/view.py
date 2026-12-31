@@ -303,10 +303,12 @@ class Screen:
 
 
 from .trip_view import trip_screen  # noqa: E402 (uses the helpers above)
+from .weather_view import weather_screen  # noqa: E402
 
 # Order = button order.
 SCREENS: dict[str, Screen] = {
     "home": Screen(home),
     "trip": Screen(trip_screen, available=_source_enabled("gps")),
+    "weather": Screen(weather_screen, available=_source_enabled("weather")),
     "starlink": Screen(starlink_screen, available=_source_enabled("starlink")),
 }

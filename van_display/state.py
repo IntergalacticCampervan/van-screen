@@ -78,6 +78,8 @@ class StateStore:
         self._changed: Optional[asyncio.Event] = None
         # Extra snapshot sections computed on demand, e.g. "trip" from the track log.
         self.extras: dict[str, Callable[[], dict[str, Any]]] = {}
+        # Called with (source name, data, time) on every update, e.g. to keep averages.
+        self.listeners: list[Callable[[str, dict[str, Any], float], None]] = []
 
     # -- writes ------------------------------------------------------------
     def update(self, name: str, data: dict[str, Any]) -> None:
@@ -86,6 +88,16 @@ class StateStore:
         source.updated_at = self.clock()
         source.error = None
         source.error_at = None
+        for listener in self.listeners:
+            listener(name, data, source.updated_at)
+        self._bump()
+
+    def restore(self, name: str, data: dict[str, Any], updated_at: float) -> None:
+        """Load data saved earlier (e.g. a cached forecast), keeping its original time,
+        so it's correctly marked stale if it's old."""
+        source = self.sources[name]
+        source.data = data
+        source.updated_at = updated_at
         self._bump()
 
     def fail(self, name: str, error: str) -> None:

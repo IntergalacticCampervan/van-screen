@@ -104,9 +104,15 @@ def test_every_field_is_a_string_or_int(store):
 
 
 def test_every_field_is_documented_and_every_documented_field_exists(store):
+    from van_display.view import SCREENS
+
     fill(store)
-    fields = {path for path, _ in flatten(home(store.snapshot()))}
-    documented = set(re.findall(r"^\| `([a-z_.]+)` \|", FIELDS_DOC.read_text(), re.M))
+    fields = set()
+    for screen in SCREENS.values():
+        fields |= {path for path, _ in flatten(screen.fields(store.snapshot()))}
+    documented = set()
+    for row in re.findall(r"^\| (`[^|]+`) \|", FIELDS_DOC.read_text(), re.M):
+        documented |= set(re.findall(r"`([a-z0-9_.]+)`", row))
     assert fields - documented == set(), "add these to docs/FIELDS.md"
     assert documented - fields == set(), "docs/FIELDS.md lists fields that don't exist"
 
