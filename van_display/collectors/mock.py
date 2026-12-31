@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from ..state import StateStore
+from .mesh import mock_mesh
 from .weather import mock_forecast
 
 CAPACITY_AH = 200.0
@@ -170,12 +171,14 @@ async def run_mock(store: StateStore, scenario: str = "auto", track=None) -> Non
                 store.update("gps", {"fix": False, "lat": None, "lon": None, "alt_m": None})
                 store.update("stream", {"camera_up": True, "tunnel_connected": False})
                 store.fail("starlink", "mock: dish not answering")
+                store.fail("mesh", "mock: node unplugged")
             else:
                 store.update("gps", readings["gps"])
                 if track is not None:
                     track.add(readings["gps"]["lat"], readings["gps"]["lon"], readings["gps"]["alt_m"])
                 store.update("stream", readings["stream"])
                 store.update("starlink", readings["starlink"])
+                store.update("mesh", mock_mesh(now, (sim.lat, sim.lon)))
             if failing:
                 store.fail("warnings", "mock: no internet")
             else:

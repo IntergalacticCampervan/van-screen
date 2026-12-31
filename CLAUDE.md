@@ -1,6 +1,6 @@
 # van-display
 
-A service for the campervan's Raspberry Pi that collects van data (Victron, GPS, later
+A service for the campervan's Raspberry Pi that collects van data (Victron, GPS,
 Starlink, Meshtastic, weather) and renders it as 800x480, 4-grey PNGs for a Seeed
 reTerminal E1001 e-ink display running ESPHome.
 

@@ -185,3 +185,48 @@ def test_battery_history_averages_the_shunt_current_and_resets_after_a_gap():
     assert -10.0 < h.summary()["avg_current_a"] < -4.0
     h.listener("shunt", {"current_a": -1.0}, 2805 + 1800 + 4 * 3600)  # long gap: start again
     assert h.summary() == {"avg_current_a": -1.0, "avg_span_s": 0}
+
+
+class _Done(Exception):
+    pass
+
+
+def _poll_times(tmp_path, monkeypatch, urgent):
+    """Seconds (on a fake clock) at which run_weather fetches, over its first 4 fetches."""
+    import asyncio
+
+    from van_display.collectors import weather
+
+    now, fetches = [0.0], []
+
+    async def fake_fetch(client, lat, lon, tilt, azimuth):
+        fetches.append(now[0])
+        if len(fetches) == 4:
+            raise _Done
+        return {"fetched": now[0]}
+
+    async def fake_sleep(seconds):
+        now[0] += seconds
+
+    monkeypatch.setattr(weather, "fetch", fake_fetch)
+    monkeypatch.setattr(weather.asyncio, "sleep", fake_sleep)
+    store = StateStore({"gps": 120, "weather": 3600}, clock=lambda: now[0])
+    store.update("gps", {"fix": True, "lat": -44.004, "lon": 170.477, "alt_m": 712.0})
+    with pytest.raises(_Done):
+        asyncio.run(weather.run_weather(store, tmp_path / "weather.json", 1800, urgent=lambda: urgent(now[0]),
+                                        urgent_poll_s=600, clock=lambda: now[0]))
+    return fetches
+
+
+def test_weather_polls_every_half_hour_normally(tmp_path, monkeypatch):
+    assert _poll_times(tmp_path, monkeypatch, lambda t: False) == [0, 1800, 3600, 5400]
+
+
+def test_weather_polls_every_ten_minutes_while_a_warning_is_up(tmp_path, monkeypatch):
+    assert _poll_times(tmp_path, monkeypatch, lambda t: True) == [0, 600, 1200, 1800]
+
+
+def test_a_new_warning_brings_a_fresh_forecast_within_a_minute(tmp_path, monkeypatch):
+    # The warning starts 15 min after a fetch: the next fetch is then due at once.
+    times = _poll_times(tmp_path, monkeypatch, lambda t: t >= 900)
+    assert times[:2] == [0, 900]

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Canter • Meshtastic • {{ date_text }} {{ time_text }}</title>
+<style>
+html, body { width:800px; height:480px; overflow:hidden; margin:0; }
+body { background:#fff; color:#000; -webkit-font-smoothing:none; }
+svg { display:block; }
+text { font-family:"JetBrains Mono","DejaVu Sans Mono",monospace; font-weight:700; fill:#000; font-variant-ligatures:none; }
+.line { fill:none; stroke:#000; stroke-width:2; }
+.mid { text-anchor:middle; } .end { text-anchor:end; }
+.opt:empty, .opt:empty + .back, .agebar, .agetext { display:none; }
+.stale .agebar, .disabled .agebar, .stale .agetext, .disabled .agetext { display:inline; }
+.stale .value { font-style:italic; }
+.stale .note, .disabled .note { display:none; }
+.agetext { fill:#fff; }
+.none { display:none; }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480">
+<rect width="800" height="480" fill="#fff"/>
+<!-- Header (shared by all screens) -->
+<path d="M15 10H188L175 41H15Z"/>
+<text x="28" y="33" style="font-size:22px;fill:#fff">MESHTASTIC</text>
+<text x="202" y="32" style="font-size:19px">CANTER</text>
+<text class="mid opt" x="420" y="32" style="font-size:16px">{{ mock_text }}</text>
+<path class="line back" d="M365 13H475V39H365Z"/>
+<text class="end" x="590" y="32" style="font-size:18px">{{ date_text }}</text>
+<path class="line" d="M608 13V39"/>
+<text class="end" x="785" y="33" style="font-size:21px">{{ updated_text }}</text>
+<path d="M14 49.5H786" stroke="#000" stroke-width="3"/>
+
+<g class="{{ mesh.class }}">
+  <path class="line" d="M14 99H455 M498 99H786 M476 66V464 M14 218H455 M14 336H455"/>
+  <text x="15" y="83" style="font-size:19px">MESSAGES</text>
+  <text x="497" y="83" style="font-size:19px">NODES</text>
+  <text class="end" x="688" y="83" style="font-size:16px">EST. KM</text>
+  <text class="end" x="785" y="83" style="font-size:16px">AGE</text>
+  <text class="opt" x="16" y="139" style="font-size:20px">{{ mesh.empty_text }}</text>
+  <g class="{{ mesh.message_1.class }}">
+    <text x="16" y="139" style="font-size:22px">{{ mesh.message_1.sender_text }}</text>
+    <text class="end" x="455" y="139" style="font-size:18px">{{ mesh.message_1.time_text }}</text>
+    <text x="16" y="177" style="font-size:20px">{{ mesh.message_1.line1_text }}</text>
+    <text x="16" y="202" style="font-size:20px">{{ mesh.message_1.line2_text }}</text>
+  </g>
+  <g class="{{ mesh.message_2.class }}">
+    <text x="16" y="257" style="font-size:22px">{{ mesh.message_2.sender_text }}</text>
+    <text class="end" x="455" y="257" style="font-size:18px">{{ mesh.message_2.time_text }}</text>
+    <text x="16" y="295" style="font-size:20px">{{ mesh.message_2.line1_text }}</text>
+    <text x="16" y="320" style="font-size:20px">{{ mesh.message_2.line2_text }}</text>
+  </g>
+  <g class="{{ mesh.message_3.class }}">
+    <text x="16" y="375" style="font-size:22px">{{ mesh.message_3.sender_text }}</text>
+    <text class="end" x="455" y="375" style="font-size:18px">{{ mesh.message_3.time_text }}</text>
+    <text x="16" y="413" style="font-size:20px">{{ mesh.message_3.line1_text }}</text>
+    <text x="16" y="438" style="font-size:20px">{{ mesh.message_3.line2_text }}</text>
+  </g>
+  <g class="{{ mesh.node_1.class }}">
+    <text x="498" y="150" style="font-size:18px">{{ mesh.node_1.name_text }}</text>
+    <text class="end" x="687" y="150" style="font-size:18px">{{ mesh.node_1.distance_text }}</text>
+    <text class="end" x="784" y="150" style="font-size:18px">{{ mesh.node_1.age_text }}</text>
+  </g>
+  <g class="{{ mesh.node_2.class }}">
+    <text x="498" y="203" style="font-size:18px">{{ mesh.node_2.name_text }}</text>
+    <text class="end" x="687" y="203" style="font-size:18px">{{ mesh.node_2.distance_text }}</text>
+    <text class="end" x="784" y="203" style="font-size:18px">{{ mesh.node_2.age_text }}</text>
+  </g>
+  <g class="{{ mesh.node_3.class }}">
+    <text x="498" y="256" style="font-size:18px">{{ mesh.node_3.name_text }}</text>
+    <text class="end" x="687" y="256" style="font-size:18px">{{ mesh.node_3.distance_text }}</text>
+    <text class="end" x="784" y="256" style="font-size:18px">{{ mesh.node_3.age_text }}</text>
+  </g>
+  <g class="{{ mesh.node_4.class }}">
+    <text x="498" y="309" style="font-size:18px">{{ mesh.node_4.name_text }}</text>
+    <text class="end" x="687" y="309" style="font-size:18px">{{ mesh.node_4.distance_text }}</text>
+    <text class="end" x="784" y="309" style="font-size:18px">{{ mesh.node_4.age_text }}</text>
+  </g>
+  <g class="{{ mesh.node_5.class }}">
+    <text x="498" y="362" style="font-size:18px">{{ mesh.node_5.name_text }}</text>
+    <text class="end" x="687" y="362" style="font-size:18px">{{ mesh.node_5.distance_text }}</text>
+    <text class="end" x="784" y="362" style="font-size:18px">{{ mesh.node_5.age_text }}</text>
+  </g>
+  <text x="498" y="428" style="font-size:18px">{{ mesh.nodes_text }}</text>
+  <rect class="agebar" x="497" y="436" width="289" height="28"/>
+  <text class="agetext" x="505" y="456" style="font-size:16px">{{ mesh.stale_text }}</text>
+</g>
+</svg>
+</body>
+</html>

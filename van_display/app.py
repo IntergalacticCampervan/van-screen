@@ -48,6 +48,7 @@ def build_store(settings: Settings) -> StateStore:
             "weather": settings.weather_enabled,
             "radar": settings.radar_enabled,
             "warnings": settings.warnings_enabled,
+            "mesh": bool(settings.mesh_target),
         }
     return StateStore(
         settings.stale_after(),
@@ -97,6 +98,9 @@ def collector_tasks(store: StateStore, settings: Settings, track: Optional[Track
         tz = ZoneInfo(settings.timezone) if settings.timezone else None
         tasks.append(asyncio.create_task(run_map(roads, lambda: track.today(tz)["points"]), name="map"))
 
+    # Each cache path gets its own name: the lambdas below run later, after this returns.
+    var = Path(settings.output_dir).parent
+
     def start(name, run, sources):
         tasks.append(asyncio.create_task(supervise(name, run, store, sources), name=name))
 
@@ -104,7 +108,7 @@ def collector_tasks(store: StateStore, settings: Settings, track: Optional[Track
         from .collectors.mock import run_mock
 
         start("mock", lambda: run_mock(store, settings.mock_scenario, track),
-              ["shunt", "mppt", "gps", "stream", "starlink", "weather", "warnings"])
+              ["shunt", "mppt", "gps", "stream", "starlink", "weather", "warnings", "mesh"])
         return tasks
 
     from .collectors.gps import run_gps
@@ -123,17 +127,28 @@ def collector_tasks(store: StateStore, settings: Settings, track: Optional[Track
         from .collectors.starlink import run_starlink
 
         start("starlink", lambda: run_starlink(store, settings.starlink_target, settings.starlink_poll_s), ["starlink"])
+    if settings.mesh_target:
+        from .collectors.mesh import run_mesh
+
+        mesh_cache = var / "mesh.json"
+        start("mesh", lambda: run_mesh(store, settings.mesh_target, mesh_cache), ["mesh"])
     if settings.warnings_enabled:
         from .collectors.warnings import run_warnings
 
-        cache = Path(settings.output_dir).parent / "warnings.json"
-        start("warnings", lambda: run_warnings(store, cache, settings.warnings_poll_s), ["warnings"])
+        warnings_cache = var / "warnings.json"
+        start("warnings", lambda: run_warnings(store, warnings_cache, settings.warnings_poll_s), ["warnings"])
     if settings.weather_enabled:
         from .collectors.weather import run_weather
 
-        cache = Path(settings.output_dir).parent / "weather.json"
+        weather_cache = var / "weather.json"
+
+        def warning_active() -> bool:
+            alerts = store.extras.get("alerts")
+            return bool(alerts and alerts()["severe_weather"]["active"])
+
         start("weather", lambda: run_weather(
-            store, cache, settings.weather_poll_s, settings.solar_tilt, settings.solar_azimuth), ["weather"])
+            store, weather_cache, settings.weather_poll_s, settings.solar_tilt, settings.solar_azimuth,
+            urgent=warning_active, urgent_poll_s=settings.weather_warning_poll_s), ["weather"])
     return tasks
 
 

@@ -8,7 +8,8 @@ Wants=network-online.target
 Type=simple
 User=vandisplay
 Group=vandisplay
-SupplementaryGroups=bluetooth
+# dialout: a Meshtastic node on USB (only the port named in VD_MESH_TARGET is opened)
+SupplementaryGroups=bluetooth dialout
 WorkingDirectory=/opt/van-display
 EnvironmentFile=/opt/van-display/.env
 Environment=HOME=/opt/van-display/var/home

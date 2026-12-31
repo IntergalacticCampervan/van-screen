@@ -13,7 +13,7 @@ import json
 import logging
 import time
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 import httpx
 
@@ -61,7 +61,11 @@ async def fetch(client: httpx.AsyncClient, lat: float, lon: float, tilt: float, 
 
 
 async def run_weather(store: StateStore, cache_path: Path, poll_s: float = 1800,
-                      tilt: float = 0, azimuth: float = 180) -> None:
+                      tilt: float = 0, azimuth: float = 180, *,
+                      urgent: Callable[[], bool] = lambda: False, urgent_poll_s: float = 600,
+                      clock: Callable[[], float] = time.monotonic) -> None:
+    """Fetch every ``poll_s``; every ``urgent_poll_s`` while ``urgent()`` (a severe weather
+    warning is up), checked each minute so a new warning brings a fresh forecast promptly."""
     load_cache(store, cache_path)
     async with httpx.AsyncClient(timeout=20.0, headers={"User-Agent": "van-display"}) as client:
         while True:
@@ -77,7 +81,9 @@ async def run_weather(store: StateStore, cache_path: Path, poll_s: float = 1800,
                 tmp.replace(cache_path)
             except (httpx.HTTPError, ValueError, KeyError) as error:
                 store.fail("weather", f"{type(error).__name__}: {error}")
-            await asyncio.sleep(poll_s)
+            fetched = clock()
+            while clock() - fetched < (urgent_poll_s if urgent() else poll_s):
+                await asyncio.sleep(min(60, poll_s))
 
 
 def mock_forecast(now: float, lat: float, lon: float) -> dict[str, Any]:

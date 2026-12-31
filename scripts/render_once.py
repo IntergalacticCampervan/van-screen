@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from van_display.app import build_store  # noqa: E402
 from van_display.alerts import Alerts  # noqa: E402
+from van_display.collectors.mesh import mock_mesh  # noqa: E402
 from van_display.collectors.mock import START, VanSim, mock_warning  # noqa: E402
 from van_display.collectors.weather import mock_forecast  # noqa: E402
 from van_display.mapdata import RoadCache  # noqa: E402
@@ -51,6 +52,10 @@ async def preview(scenario: str) -> None:
     else:
         store.update("weather", mock_forecast(clock[0], *START))
     store.update("warnings", {"warnings": [mock_warning(clock[0])] if scenario == "storm" else []})
+    if scenario == "failing":  # node unplugged 20 minutes ago: its last messages, stale
+        store.restore("mesh", mock_mesh(clock[0] - 1200, START), clock[0] - 1200)
+    else:
+        store.update("mesh", mock_mesh(clock[0], START))
     alerts = Alerts(settings.low_battery_soc)
     store.extras["alerts"] = lambda: alerts.evaluate(store.sources, clock[0])
     history = {"avg_current_a": readings["shunt"]["current_a"], "avg_span_s": 1800}

@@ -144,3 +144,32 @@ def test_api_display(tmp_path):
         assert body["screen"] == "home" and body["sleep_s"] > 0 and body["url"].startswith("/screen/")
         assert c.get("/api/display?action=dance").status_code == 400
         assert c.get("/healthz").json()["display"]["battery_v"] == 3.9
+
+
+def test_severe_weather_takes_turns_with_its_follow_on_screens(parked):
+    noop = lambda *a, **k: {}  # noqa: E731
+    shown = {
+        "home": Screen(noop),
+        "weather": Screen(noop),
+        "radar": Screen(noop),
+        "severe_weather": Screen(noop, rotate=False, alert=True, follow=("radar", "weather")),
+    }
+    state = DisplayState()
+    decisions = [decide(parked.snapshot(), shown, state, action="timer", now=NOON, battery_v=4.0,
+                        config=ScheduleConfig()) for _ in range(4)]
+    assert [d["screen"] for d in decisions] == ["severe_weather", "radar", "weather", "severe_weather"]
+    assert all(d["sleep_s"] == 300 for d in decisions)
+    assert decisions[1]["reason"].startswith("after severe_weather")
+
+
+def test_unavailable_follow_on_screens_are_skipped(parked):
+    noop = lambda *a, **k: {}  # noqa: E731
+    shown = {
+        "home": Screen(noop),
+        "radar": Screen(noop, available=lambda s: False),
+        "severe_weather": Screen(noop, rotate=False, alert=True, follow=("radar", "weather")),
+    }
+    state = DisplayState()
+    screens_shown = [decide(parked.snapshot(), shown, state, action="timer", now=NOON, battery_v=4.0,
+                            config=ScheduleConfig())["screen"] for _ in range(2)]
+    assert screens_shown == ["severe_weather", "severe_weather"]

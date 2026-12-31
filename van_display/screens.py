@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
+from .mesh_view import mesh_screen
 from .alert_view import low_battery_screen, severe_weather_screen
 from .radar_view import radar_screen
 from .trip_view import trip_screen
@@ -21,7 +22,9 @@ SCREENS: dict[str, Screen] = {
     "weather": Screen(weather_screen, available=_source_enabled("weather")),
     "radar": Screen(radar_screen, available=_source_enabled("radar"), needs=("radar_image",)),
     "starlink": Screen(starlink_screen, available=_source_enabled("starlink")),
+    "mesh": Screen(mesh_screen, available=_source_enabled("mesh")),
     # Alerts: only available while active, and then they take over.
     "low_battery": Screen(low_battery_screen, rotate=False, alert=True, available=_alert_active("low_battery")),
-    "severe_weather": Screen(severe_weather_screen, rotate=False, alert=True, available=_alert_active("severe_weather")),
+    "severe_weather": Screen(severe_weather_screen, rotate=False, alert=True, available=_alert_active("severe_weather"),
+                             follow=("radar", "weather")),
 }

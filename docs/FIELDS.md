@@ -275,6 +275,34 @@ message instead (no frame yet, or the last one is over 3 hours old).
 | `radar.scale_path` | `M31 364V374H145V364` | Scale bar at that length |
 | `radar.credit_text` | `Weather data by RainViewer` | Required while the radar is shown |
 
+## Meshtastic screen (`mesh.html`)
+
+Header fields and `mesh.*`: the three newest text messages the van's node has received,
+beside the nodes heard in the last hour (newest first). Messages are kept on the Pi, so
+they survive a restart or an unplugged node. Nothing is ever sent to the mesh. Shown only
+when `VD_MESH_TARGET` is set. Messages are newest first (`message_1`), nodes most recently
+heard first (`node_1`).
+
+Distances are straight lines from the van's GPS to the position each node last reported.
+Nodes often round their position on purpose (privacy), so this is an estimate: the column
+header says `EST. KM`.
+
+| Field | Example | Notes |
+|---|---|---|
+| `mesh.class` | `""` / `stale` / `disabled` | `stale` when the node isn't connected: show `stale_text` |
+| `mesh.stale_text` | `Not connected since 19:53` / `Connecting to the node…` | Empty when connected |
+| `mesh.empty_text` | `No messages yet` | Empty when there are messages |
+| `mesh.message_1.class`, `mesh.message_2.class`, `mesh.message_3.class` | `""` / `none` | `none`: no message in this slot, hide it |
+| `mesh.message_1.sender_text`, `mesh.message_2.sender_text`, `mesh.message_3.sender_text` | `Ridge` / `Pine · DM` | The sender's long name (≤ 24 characters); `· DM` for a direct message |
+| `mesh.message_1.time_text`, `mesh.message_2.time_text`, `mesh.message_3.time_text` | `19:51` / `Wed` | When it arrived: the time today, otherwise the weekday |
+| `mesh.message_1.line1_text`, `mesh.message_2.line1_text`, `mesh.message_3.line1_text` | `Track clear to the gate. Meet by the` | The message, wrapped at words to 36 characters a line |
+| `mesh.message_1.line2_text`, `mesh.message_2.line2_text`, `mesh.message_3.line2_text` | `river when you're through.` | The rest; ends with `…` if it didn't fit. Often empty |
+| `mesh.node_1.class`, `mesh.node_2.class`, `mesh.node_3.class`, `mesh.node_4.class`, `mesh.node_5.class` | `""` / `none` | `none`: no node in this slot |
+| `mesh.node_1.name_text`, `mesh.node_2.name_text`, `mesh.node_3.name_text`, `mesh.node_4.name_text`, `mesh.node_5.name_text` | `Kepler Hut` | Long name, ≤ 11 characters (cut with `…`) |
+| `mesh.node_1.distance_text`, `mesh.node_2.distance_text`, `mesh.node_3.distance_text`, `mesh.node_4.distance_text`, `mesh.node_5.distance_text` | `1.2 km` / `14 km` / `—` | Estimate (see above); `—` with no position from the node or no GPS fix |
+| `mesh.node_1.age_text`, `mesh.node_2.age_text`, `mesh.node_3.age_text`, `mesh.node_4.age_text`, `mesh.node_5.age_text` | `2m` / `1h` | Since it was last heard |
+| `mesh.nodes_text` | `Heard in last hour` / `None heard in last hour` | |
+
 ## Alert screens (`low_battery.html`, `severe_weather.html`)
 
 These take over the display while their alert is active (the display then wakes every

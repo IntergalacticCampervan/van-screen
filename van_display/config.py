@@ -34,9 +34,14 @@ class Settings(BaseSettings):
     starlink_target: str = "192.168.100.1:9200"
     starlink_poll_s: float = 30
 
+    # Meshtastic node: tcp:<host> (port 4403) or serial:/dev/serial/by-id/<...>. Empty to disable.
+    # Never auto-detected: the GPS is a serial device too.
+    mesh_target: str = ""
+
     # Forecast from Open-Meteo (needs internet; the last one is kept for offline use)
     weather_enabled: bool = True
     weather_poll_s: float = 1800
+    weather_warning_poll_s: float = 600  # while a severe weather warning is showing
 
     # Alerts that take over the display
     low_battery_soc: float = 50  # house battery SoC (%) at or under which to warn. AGM: 50
@@ -66,6 +71,7 @@ class Settings(BaseSettings):
     weather_stale_s: float = 3600  # current conditions: over an hour old is stale
     radar_stale_s: float = 1800
     warnings_stale_s: float = 1800
+    mesh_stale_s: float = 90  # the node's link, not the last message
 
     # Alternator estimate
     engine_running_v: float = 26.5  # 24 V chassis; 13.2 for a 12 V one
@@ -110,6 +116,7 @@ class Settings(BaseSettings):
             "weather": self.weather_stale_s,
             "radar": self.radar_stale_s,
             "warnings": self.warnings_stale_s,
+            "mesh": self.mesh_stale_s,
         }
 
     def chromium_executable(self) -> Optional[str]:

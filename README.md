@@ -88,7 +88,8 @@ it's gitignored: never commit it. The main settings:
 | `VD_WARNINGS_ENABLED` | MetService severe weather warnings for the van's position (needs internet). Default `true` |
 | `VD_RADAR_ENABLED` | Rain radar from RainViewer every 5 min (needs internet). Default `true` |
 | `VD_MAP_ENABLED` | Fetch roads for the Trip map from OpenStreetMap (needs internet; areas seen are kept in `var/map/`). Default `true` |
-| `VD_WEATHER_ENABLED` | Fetch a forecast from Open-Meteo every 30 min (needs internet). Default `true` |
+| `VD_WEATHER_ENABLED` | Fetch a forecast from Open-Meteo every 30 min, every 10 while a severe weather warning is showing (needs internet). Default `true` |
+| `VD_MESH_TARGET` | The van's Meshtastic node: `tcp:<ip>` (over Wi-Fi) or `serial:/dev/serial/by-id/<…>` (USB). Empty (default) turns the Meshtastic screen off |
 | `VD_BATTERY_AH` | House battery capacity, for "at sunrise". `0` (default) works it out from the SmartShunt's Ah used and SoC |
 | `VD_SOLAR_WP` | Total panel watts, for "full by" and the daytime "at sunrise". `0` (default) leaves them out |
 | `VD_SOLAR_TILT`, `VD_SOLAR_AZIMUTH` | Panel tilt (0 = flat) and direction (0 = south, 180 = north) |
@@ -171,10 +172,30 @@ until they clear:
   charging, or a SmartShunt low-voltage / low-SoC alarm. It clears 3% above the threshold.
 - **Severe weather:** an orange or red MetService warning (public CAP feed, CC BY 4.0)
   whose area contains the van, from issue to expiry. Watches don't take over. Warnings
-  are saved, so offline they still count until they expire.
+  are saved, so offline they still count until they expire. While it's up, each 5-minute
+  wake shows the next of: the warning, the Radar, the Weather forecast, and round again.
+  The forecast is fetched every 10 minutes instead of 30, and the radar every 5 as always.
 
 The display can't be woken from the Pi, so an alert appears at the display's next wake:
 within 15 minutes by day, 45 at night (from 22:00).
+
+## Meshtastic
+
+The Meshtastic screen shows the three newest text messages the van's node has received
+and the nodes heard in the last hour, with an estimated distance to each (nodes often
+round their position on purpose). van-display only listens: it never sends to the mesh.
+Messages are kept in `var/mesh.json`, so they survive a restart or an unplugged node.
+
+Set `VD_MESH_TARGET` in `/opt/van-display/.env` and restart the service:
+- **Node on Wi-Fi** (e.g. a Heltec or RAK with Wi-Fi turned on in the Meshtastic app,
+  on the van's network): `VD_MESH_TARGET=tcp:192.168.1.x`.
+- **Node on USB:** `VD_MESH_TARGET=serial:/dev/serial/by-id/usb-…` (`ls /dev/serial/by-id/`
+  on the Pi to find it). Always name the node's own path: the GPS is a serial device
+  too, so van-display never opens a port by guessing. The service runs in the
+  `dialout` group for this.
+
+Only one program can hold a node's USB port, and a node takes one TCP client at a
+time; the phone app connects over Bluetooth, so it isn't affected.
 
 ## Install on the Pi
 
@@ -291,11 +312,12 @@ van_display/
   places.py           place names, offline (data/places.tsv from GeoNames)
   radar.py            RainViewer radar -> 1-bit overlay (+ radar_view.py; data/coast.json)
   alerts.py           when the alert screens are active (+ alert_view.py)
+  mesh_view.py        Meshtastic screen fields
   screens.py          every screen, in button order
   sun.py              sunrise and sunset, computed locally
   schedule.py         which screen the display shows next, and how long it sleeps
   view.py             state -> pre-formatted template fields (Home; shared helpers)
-  collectors/         victron, gps, stream, starlink, weather, warnings, mock
+  collectors/         victron, gps, stream, starlink, weather, warnings, mesh, mock
   render/             Chromium rendering, 4-grey and 1-bit conversion
   templates/          one HTML file per screen (logic-free; see docs/FIELDS.md)
 firmware/             ESPHome config for the reTerminal E1001
@@ -306,8 +328,8 @@ tests/
 
 ## Planned
 
-Not built yet; the design leaves room for each:
-- **Meshtastic:** messages and nodes.
+Not built yet:
+- **Shore charger:** a second Victron charger, once its model and key are known.
 
 To add a source, write a collector that calls `store.update(name, data)` and register
 its stale threshold in `Settings.stale_after()`. To add a screen, add a view function to

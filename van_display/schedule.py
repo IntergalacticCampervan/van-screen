@@ -2,7 +2,8 @@
 
 The display calls ``GET /api/display?action=…&battery=…`` each time it wakes:
 
-- ``timer`` (scheduled wake) or ``boot``: an active alert takes over. Otherwise Home
+- ``timer`` (scheduled wake) or ``boot``: an active alert takes over, taking turns with
+  its follow-on screens (severe weather: then Radar, then Weather). Otherwise Home
   alternates with the next screen in the rotation, so Home is never more than one wake
   away.
 - ``next`` / ``prev`` (buttons): step through the available screens.
@@ -109,9 +110,15 @@ def decide(
         reason = f"button {action}"
     elif action == "refresh" and state.current in available:
         screen, reason = state.current, "button refresh"
-    elif alerts:  # several at once: take turns
-        nxt = (alerts.index(state.current) + 1) % len(alerts) if state.current in alerts else 0
-        screen, reason = alerts[nxt], "alert"
+    elif alerts:  # each alert, then its follow-on screens; several alerts take turns
+        cycle = []
+        for name in alerts:
+            cycle.append((name, "alert"))
+            cycle += [(f, f"after {name}") for f in screens[name].follow
+                      if f in available and f not in [c for c, _ in cycle]]
+        names = [c for c, _ in cycle]
+        nxt = (names.index(state.current) + 1) % len(cycle) if state.current in names else 0
+        screen, reason = cycle[nxt]
     elif state.current == "home" and rotation and action == "timer":
         state.rotation_pos = (state.rotation_pos + 1) % len(rotation)
         screen, reason = rotation[state.rotation_pos], "rotation"

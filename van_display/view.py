@@ -306,6 +306,9 @@ class Screen:
     available: Callable[[dict[str, Any]], bool] = lambda snapshot: True
     # Extra inputs from the renderer's context, passed as keyword arguments (e.g. "roads").
     needs: tuple[str, ...] = ()
+    # An alert's follow-on screens: timed wakes step through the alert and these in turn
+    # (e.g. severe weather, then the radar, then the forecast), so they stay fresh.
+    follow: tuple[str, ...] = ()
 
 
 def __getattr__(name: str) -> Any:
