@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     weather_enabled: bool = True
     weather_poll_s: float = 1800
 
+    # Roads under the Trip map, from OpenStreetMap (needs internet; kept for offline use)
+    map_enabled: bool = True
+
     # Battery outlook estimates (Weather screen)
     battery_ah: float = 0  # house battery capacity; 0 = work it out from the SmartShunt
     solar_wp: float = 0  # total panel watts (peak); 0 = no "full by" estimate

@@ -84,6 +84,7 @@ it's gitignored: never commit it. The main settings:
 | `VD_CHROMIUM_PATH` | Empty on a laptop. `/usr/bin/chromium` on the Pi |
 | `VD_TIMEZONE` | Time zone for the times shown, e.g. `Pacific/Auckland`. Empty means the system's zone |
 | `VD_STARLINK_TARGET` | The dish's local API (default `192.168.100.1:9200`). Empty turns Starlink off |
+| `VD_MAP_ENABLED` | Fetch roads for the Trip map from OpenStreetMap (needs internet; areas seen are kept in `var/map/`). Default `true` |
 | `VD_WEATHER_ENABLED` | Fetch a forecast from Open-Meteo every 30 min (needs internet). Default `true` |
 | `VD_BATTERY_AH` | House battery capacity, for "at sunrise". `0` (default) works it out from the SmartShunt's Ah used and SoC |
 | `VD_SOLAR_WP` | Total panel watts, for "full by" and the daytime "at sunrise". `0` (default) leaves them out |
@@ -136,6 +137,18 @@ Both figures are estimates and always say `est.`:
 
 Sunrise and sunset are worked out on the Pi from the GPS position, so they work offline.
 Without internet, the last forecast is shown from `var/weather.json`, marked with its age.
+
+## Maps and place names
+
+The Trip map draws roads from **OpenStreetMap** (© OpenStreetMap contributors, ODbL),
+fetched from the Overpass API in the background, one area at a time with 30 s between
+requests, and kept in `var/map/`. Rendering only reads that cache, so it never waits, and
+roads for places already visited show offline. Detail follows the scale: every street
+when parked in town, main roads only for a long drive.
+
+"LOCATION Lake Tekapo" / "8 km NE of Fairlie" comes from **GeoNames**' list of New Zealand
+places (CC BY 4.0), shipped in `van_display/data/places.tsv`, so it works offline. Rebuild
+it with `scripts/build_places.py` (instructions inside).
 
 ## Install on the Pi
 
@@ -238,6 +251,8 @@ van_display/
   outlook.py          sunrise/sunset, "at sunrise" and "full by" estimates
   history.py          running average of the battery current
   track.py            van-display's own GPS track (Trip screen)
+  mapdata.py          OpenStreetMap roads for the Trip map, cached on disk
+  places.py           place names, offline (data/places.tsv from GeoNames)
   sun.py              sunrise and sunset, computed locally
   schedule.py         which screen the display shows next, and how long it sleeps
   view.py             state -> pre-formatted template fields (+ trip_view, weather_view)

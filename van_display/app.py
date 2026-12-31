@@ -26,6 +26,7 @@ from fastapi.responses import HTMLResponse
 from .collectors.base import supervise
 from .config import Settings
 from .history import BatteryHistory
+from .mapdata import RoadCache
 from .outlook import outlook
 from .render.renderer import Renderer, render_html
 from .schedule import DisplayState, ScheduleConfig, decide
@@ -71,8 +72,14 @@ def build_track(settings: Settings) -> TrackStore:
     return track
 
 
-def collector_tasks(store: StateStore, settings: Settings, track: Optional[TrackStore] = None) -> list[asyncio.Task]:
+def collector_tasks(store: StateStore, settings: Settings, track: Optional[TrackStore] = None,
+                    roads: Optional[RoadCache] = None) -> list[asyncio.Task]:
     tasks = []
+    if roads is not None and track is not None and settings.map_enabled:
+        from .mapdata import run_map
+
+        tz = ZoneInfo(settings.timezone) if settings.timezone else None
+        tasks.append(asyncio.create_task(run_map(roads, lambda: track.today(tz)["points"]), name="map"))
 
     def start(name, run, sources):
         tasks.append(asyncio.create_task(supervise(name, run, store, sources), name=name))
@@ -120,12 +127,14 @@ def create_app(settings: Optional[Settings] = None, *, start_background: bool = 
     store.extras["outlook"] = lambda: outlook(
         store.sources, history.summary(), datetime.now(tz) if tz else datetime.now().astimezone(), settings)
     renderer = Renderer(store, settings)
+    roads = RoadCache(Path(settings.output_dir).parent / "map")
+    renderer.context["roads"] = roads
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         tasks: list[asyncio.Task] = []
         if start_background:
-            tasks = collector_tasks(store, settings, track)
+            tasks = collector_tasks(store, settings, track, roads)
             if settings.render:
                 tasks.append(asyncio.create_task(renderer.run(), name="renderer"))
             else:

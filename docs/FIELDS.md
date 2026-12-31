@@ -147,6 +147,7 @@ uses data, so none is run. The same fields are used on Home and on the Starlink 
 |---|---|---|
 | `van.position_text` | `-44.0040, 170.4770` | Latitude, longitude. `—` without a fix |
 | `van.altitude_text` | `712 m` | |
+| `van.place_text` | `Lake Tekapo` / `8 km NE of Fairlie` / `—` | Where the van is, in words, from the last GPS fix. Worked out offline from a list of New Zealand places (GeoNames). At most 30 characters |
 | `van.fix_text` | `GPS fix` / `No GPS fix` / `GPS unavailable` | |
 | `van.gps_class` | `""` / `stale` | |
 | `van.gps_stale_text` | `Data from 16:02 (12 min old)` | Optional |
@@ -164,7 +165,10 @@ Uses the header fields (`date_text`, `time_text`, `updated_text`, `mock_text`) a
 
 ## Trip screen (`trip.html`)
 
-Header fields, the `van.*` fields from Home, and `trip.*`. van-display keeps its own
+Header fields, the `van.*` fields from Home, and `trip.*`. Roads come from OpenStreetMap:
+fetched in the background when there's internet and kept on the Pi, so once an area has
+been seen its roads show offline too. Detail follows the scale: every street in town,
+main roads only across a region. van-display keeps its own
 track from the GPS fixes it polls. gps-api reports no speed, so speed, distance and
 moving time are worked out from successive fixes, and they always carry `est.`.
 
@@ -181,6 +185,10 @@ moving time are worked out from successive fixes, and they always carry `est.`.
 | `trip.scale_path` | `M31 364V374H131V364` | The scale bar, drawn at that length |
 | `trip.class` | `""` / `empty` | `empty` when there's no track today: hide the markers and scale |
 | `trip.empty_text` | `No driving logged today` | Optional |
+| `trip.main_roads_path` | `M20 300L41 296…` | Main roads (motorway, trunk, primary) in the frame, as one SVG path. Clip it to the frame (x 16–504, y 67–398). Empty until roads are cached |
+| `trip.roads_path` | | Secondary and tertiary roads, the same way |
+| `trip.streets_path` | | Local streets, only when the map shows under ~8 km across |
+| `trip.map_credit_text` | `© OpenStreetMap contributors` | Required whenever roads are drawn (ODbL). Empty when there are none |
 | `trip.distance_text` | `est. 102.2 km` | Distance today |
 | `trip.speed_text` | `est. 72 km/h` / `Parked` / `—` | From the last two fixes; `—` when they're too old |
 | `trip.moving_text` | `est. 3 h 07 m` | Time spent moving today |

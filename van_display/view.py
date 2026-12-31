@@ -18,6 +18,8 @@ from datetime import datetime, timezone, tzinfo
 from typing import Any, Callable, Optional
 from zoneinfo import ZoneInfo
 
+from .places import describe
+
 DASH = "—"
 MINUS = "\u2212"
 
@@ -198,9 +200,11 @@ def van_fields(src: dict[str, Any], tz: Optional[tzinfo]) -> dict[str, str]:
     else:
         position, fix = DASH, "GPS unavailable"
 
+    place = describe(gps["lat"], gps["lon"]) if gps.get("fix") else None
     tunnel = stream.get("tunnel_connected")
     return {
         "position_text": position,
+        "place_text": place or DASH,
         "altitude_text": _num(gps.get("alt_m"), ".0f", "m") if gps.get("fix") else DASH,
         "fix_text": fix,
         "gps_class": gps_class,
@@ -300,6 +304,8 @@ class Screen:
     rotate: bool = True  # shown by timed rotation (Home is shown between the others)
     alert: bool = False  # takes over while available
     available: Callable[[dict[str, Any]], bool] = lambda snapshot: True
+    # Extra inputs from the renderer's context, passed as keyword arguments (e.g. "roads").
+    needs: tuple[str, ...] = ()
 
 
 from .trip_view import trip_screen  # noqa: E402 (uses the helpers above)
@@ -308,7 +314,7 @@ from .weather_view import weather_screen  # noqa: E402
 # Order = button order.
 SCREENS: dict[str, Screen] = {
     "home": Screen(home),
-    "trip": Screen(trip_screen, available=_source_enabled("gps")),
+    "trip": Screen(trip_screen, available=_source_enabled("gps"), needs=("roads",)),
     "weather": Screen(weather_screen, available=_source_enabled("weather")),
     "starlink": Screen(starlink_screen, available=_source_enabled("starlink")),
 }

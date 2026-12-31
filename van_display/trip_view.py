@@ -5,35 +5,22 @@ so they're estimates and carry "est.".
 """
 from __future__ import annotations
 
-import math
 from datetime import datetime
 from typing import Any, Optional
 
+from .mapdata import BOX, MapView, RoadCache, road_paths  # noqa: F401 (BOX: tests)
 from .view import DASH, _duration, _local, _tz, common, van_fields
 
-# Plot frame on the 800x480 canvas, and the inner box the track must stay inside
-# (clear of the north arrow, scale bar and fix label in the corners).
-BOX = (50, 95, 480, 340)  # x0, y0, x1, y1
 SCALE_X0, SCALE_MAX_PX = 31, 140
 NICE_KM = (0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500)
-MIN_EXTENT_M = 2000  # a short track still gets a sensible zoom
 GAP_S = 600  # a longer gap between points starts a new line
+OSM_CREDIT = "© OpenStreetMap contributors"
 
 
 def project(points: list[list[float]]) -> tuple[list[tuple[float, float]], float]:
     """lat/lon -> canvas x/y (north up, one scale for both axes). Returns (xy, metres per px)."""
-    lat0 = sum(p[0] for p in points) / len(points)
-    kx = 111320 * math.cos(math.radians(lat0))
-    ky = 110540
-    xs = [p[1] * kx for p in points]
-    ys = [p[0] * ky for p in points]
-    w_m = max(max(xs) - min(xs), MIN_EXTENT_M)
-    h_m = max(max(ys) - min(ys), MIN_EXTENT_M)
-    x0, y0, x1, y1 = BOX
-    m_per_px = max(w_m / (x1 - x0), h_m / (y1 - y0))
-    cx_m, cy_m = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
-    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-    return [(cx + (x - cx_m) / m_per_px, cy - (y - cy_m) / m_per_px) for x, y in zip(xs, ys)], m_per_px
+    view = MapView(points)
+    return [view.xy(p[0], p[1]) for p in points], view.m_per_px
 
 
 def scale_bar(m_per_px: float) -> tuple[str, str]:
@@ -66,7 +53,7 @@ def _label(name: str, x: float, y: float, *, prefer_below: bool) -> dict[str, in
     return {f"{name}_x": _clamp(lx, 18, 500 - LABEL_W), f"{name}_y": _clamp(ly, 68 + LABEL_H, 395)}
 
 
-def trip_screen(snapshot: dict[str, Any], *, timezone_name: str = "") -> dict[str, Any]:
+def trip_screen(snapshot: dict[str, Any], *, timezone_name: str = "", roads: Optional[RoadCache] = None) -> dict[str, Any]:
     tz = _tz(timezone_name)
     trip = snapshot.get("trip") or {}
     points = trip.get("points") or []
@@ -85,9 +72,19 @@ def trip_screen(snapshot: dict[str, Any], *, timezone_name: str = "") -> dict[st
         "scale_text": "", "scale_path": "",
         "class": "empty",
         "empty_text": "No driving logged today",
+        "main_roads_path": "", "roads_path": "", "streets_path": "",
+        "map_credit_text": "",
     }
     if points:
-        xy, m_per_px = project(points)
+        view = MapView(points)
+        xy, m_per_px = [view.xy(p[0], p[1]) for p in points], view.m_per_px
+        ways = roads.roads(view) if roads is not None else []
+        if ways:
+            paths = road_paths(view, ways)
+            fields.update({
+                "main_roads_path": paths[0], "roads_path": paths[1], "streets_path": paths[2],
+                "map_credit_text": OSM_CREDIT,
+            })
         parts = []
         for i, ((x, y), p) in enumerate(zip(xy, points)):
             new_line = i == 0 or p[2] - points[i - 1][2] > GAP_S

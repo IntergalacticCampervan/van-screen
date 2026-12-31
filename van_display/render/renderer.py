@@ -172,6 +172,7 @@ class Renderer:
         self.store = store
         self.settings = settings
         self.screens = screens or SCREENS
+        self.context: dict[str, Any] = {}  # extra inputs some screens need, e.g. "roads"
         self.env = template_env()
         self.frames: dict[str, Frame] = {}
         self._last_fields: dict[str, Any] = {}
@@ -183,7 +184,9 @@ class Renderer:
         self.last_error: Optional[str] = None
 
     def fields(self, name: str) -> dict[str, Any]:
-        return self.screens[name].fields(self.store.snapshot(), timezone_name=self.settings.timezone)
+        screen = self.screens[name]
+        extra = {key: self.context[key] for key in screen.needs if key in self.context}
+        return screen.fields(self.store.snapshot(), timezone_name=self.settings.timezone, **extra)
 
     def load_previous(self) -> None:
         """Serve images from the last run straight away, until the first new render."""

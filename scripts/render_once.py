@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from van_display.app import build_store  # noqa: E402
 from van_display.collectors.mock import START, VanSim  # noqa: E402
 from van_display.collectors.weather import mock_forecast  # noqa: E402
+from van_display.mapdata import RoadCache  # noqa: E402
 from van_display.outlook import outlook  # noqa: E402
 from van_display.track import TrackStore, seed_mock_drive  # noqa: E402
 from van_display.config import Settings  # noqa: E402
@@ -51,6 +52,7 @@ async def preview(scenario: str) -> None:
     store.extras["outlook"] = lambda: outlook(
         store.sources, history, datetime.fromtimestamp(clock[0]).astimezone(), settings)
     renderer = Renderer(store, settings)
+    renderer.context["roads"] = RoadCache(Path("var/map"))  # whatever the server has cached
     try:
         for name in renderer.screens:
             fields = renderer.fields(name)
