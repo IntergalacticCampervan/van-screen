@@ -33,6 +33,9 @@ reTerminal E1001 e-ink display running ESPHome.
 - Raspberry Pi 4 Model B, 2 GB RAM (~1.3 GB available), 2 GB swap, Debian 12 bookworm aarch64,
   Python 3.11, Chromium 137 at `/usr/bin/chromium`, BlueZ on `hci0`.
 - SSH `van@192.168.1.87`, only on the van's LAN.
+- The cgroup memory controller is OFF (no `cgroup_enable=memory` in cmdline.txt), so systemd
+  `MemoryMax`/`MemoryHigh` are not enforced; `CPUQuota` and `OOMScoreAdjust` are. Keep memory
+  low in code: Chromium is closed between renders (~47 MB idle, ~540 MB PSS for ~3 s per render).
 - Ports already in use: 22, 631, 2947 (gpsd), 5000 (gps-api), 5900 (VNC), 8002 (Valhalla),
   8080 (mjpg-streamer), 20241 (cloudflared metrics).
 
