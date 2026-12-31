@@ -1,0 +1,187 @@
+"""Background rendering: templates -> HTML -> Chromium screenshot -> e-ink PNGs.
+
+Requests never wait for a render. The renderer loop re-renders a screen only when its
+view fields change, at most once per ``render_min_interval_s``, and publishes the
+finished PNGs atomically. If Chromium fails, the last finished images keep being served
+and the browser is restarted on the next attempt.
+"""
+from __future__ import annotations
+
+import asyncio
+import io
+import logging
+import os
+import subprocess
+import tempfile
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Callable, Optional
+
+from jinja2 import Environment, FileSystemLoader, StrictUndefined
+from PIL import Image
+
+from ..config import Settings
+from ..state import StateStore
+from ..view import SCREENS
+from .greyscale import HEIGHT, WIDTH, png_bytes, to_grey4, to_mono
+
+log = logging.getLogger(__name__)
+
+TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "templates"
+
+
+def template_env() -> Environment:
+    # StrictUndefined: a template that names a field that doesn't exist fails loudly
+    # instead of printing nothing.
+    return Environment(loader=FileSystemLoader(TEMPLATE_DIR), autoescape=True, undefined=StrictUndefined)
+
+
+def render_html(name: str, fields: dict[str, Any], env: Optional[Environment] = None) -> str:
+    env = env or template_env()
+    return env.get_template(f"{name}.html").render(**fields)
+
+
+@dataclass
+class Frame:
+    grey4: bytes
+    mono: bytes
+    rendered_at: float
+
+
+class PlaywrightBackend:
+    """Keeps one headless Chromium open; each render is a page load and screenshot."""
+
+    def __init__(self, executable: Optional[str]):
+        self.executable = executable
+        self._pw = None
+        self._browser = None
+        self._page = None
+
+    async def _ensure(self):
+        if self._page is not None:
+            return self._page
+        from playwright.async_api import async_playwright
+
+        self._pw = await async_playwright().start()
+        self._browser = await self._pw.chromium.launch(
+            executable_path=self.executable,
+            args=["--disable-gpu", "--disable-dev-shm-usage", "--hide-scrollbars", "--font-render-hinting=none"],
+        )
+        self._page = await self._browser.new_page(viewport={"width": WIDTH, "height": HEIGHT})
+        return self._page
+
+    async def screenshot(self, html: str) -> bytes:
+        page = await self._ensure()
+        await page.set_content(html, wait_until="load")
+        return await page.screenshot(clip={"x": 0, "y": 0, "width": WIDTH, "height": HEIGHT})
+
+    async def close(self) -> None:
+        for closer in (self._browser, self._pw):
+            if closer is None:
+                continue
+            try:
+                await (closer.close() if closer is self._browser else closer.stop())
+            except Exception:  # noqa: BLE001
+                pass
+        self._pw = self._browser = self._page = None
+
+
+class CliBackend:
+    """Starts Chromium for each render. Slower (~8 s on the Pi) but holds no memory between renders."""
+
+    def __init__(self, executable: Optional[str]):
+        self.executable = executable or "chromium"
+
+    async def screenshot(self, html: str) -> bytes:
+        with tempfile.TemporaryDirectory() as tmp:
+            page, out = Path(tmp) / "page.html", Path(tmp) / "shot.png"
+            page.write_text(html, encoding="utf-8")
+            cmd = [
+                self.executable, "--headless=new", "--disable-gpu", "--hide-scrollbars",
+                f"--user-data-dir={tmp}/profile", f"--window-size={WIDTH},{HEIGHT}",
+                f"--screenshot={out}", page.as_uri(),
+            ]
+            proc = await asyncio.create_subprocess_exec(*cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            try:
+                await asyncio.wait_for(proc.wait(), 60)
+            except asyncio.TimeoutError:
+                proc.kill()
+                raise RuntimeError("chromium timed out")
+            if not out.exists():
+                raise RuntimeError(f"chromium exited {proc.returncode} without a screenshot")
+            return out.read_bytes()
+
+    async def close(self) -> None:
+        pass
+
+
+class Renderer:
+    def __init__(self, store: StateStore, settings: Settings, screens: Optional[dict[str, Callable]] = None):
+        self.store = store
+        self.settings = settings
+        self.screens = screens or SCREENS
+        self.env = template_env()
+        self.frames: dict[str, Frame] = {}
+        self._last_fields: dict[str, Any] = {}
+        self._last_render = 0.0
+        self.backend = (PlaywrightBackend if settings.renderer == "playwright" else CliBackend)(
+            settings.chromium_executable()
+        )
+        self.out_dir = Path(settings.output_dir)
+        self.last_error: Optional[str] = None
+
+    def fields(self, name: str) -> dict[str, Any]:
+        return self.screens[name](self.store.snapshot(), timezone_name=self.settings.timezone)
+
+    def load_previous(self) -> None:
+        """Serve images from the last run straight away, until the first new render."""
+        for name in self.screens:
+            grey, mono = self.out_dir / f"{name}.png", self.out_dir / f"{name}-mono.png"
+            if grey.exists() and mono.exists():
+                self.frames[name] = Frame(grey.read_bytes(), mono.read_bytes(), grey.stat().st_mtime)
+
+    async def render(self, name: str, fields: dict[str, Any]) -> Frame:
+        html = render_html(name, fields, self.env)
+        shot = await self.backend.screenshot(html)
+        grey = to_grey4(Image.open(io.BytesIO(shot)))
+        frame = Frame(png_bytes(grey), png_bytes(to_mono(grey)), time.time())
+        self._publish(name, frame)
+        return frame
+
+    def _publish(self, name: str, frame: Frame) -> None:
+        self.frames[name] = frame
+        self.out_dir.mkdir(parents=True, exist_ok=True)
+        for suffix, data in (("", frame.grey4), ("-mono", frame.mono)):
+            target = self.out_dir / f"{name}{suffix}.png"
+            tmp = target.with_suffix(".tmp")
+            tmp.write_bytes(data)
+            os.replace(tmp, target)  # atomic: readers never see half a file
+
+    async def render_changed(self) -> None:
+        for name in self.screens:
+            fields = self.fields(name)
+            if fields == self._last_fields.get(name) and name in self.frames:
+                continue
+            try:
+                await self.render(name, fields)
+                self._last_fields[name] = fields
+                self.last_error = None
+            except Exception as error:  # noqa: BLE001 - keep serving the last image
+                self.last_error = f"{type(error).__name__}: {error}"
+                log.exception("render of %s failed; keeping the previous image", name)
+                await self.backend.close()
+
+    async def run(self) -> None:
+        self.load_previous()
+        try:
+            while True:
+                wait = self.settings.render_min_interval_s - (time.monotonic() - self._last_render)
+                if wait > 0:
+                    await asyncio.sleep(wait)
+                await self.render_changed()
+                self._last_render = time.monotonic()
+                # Re-check when data changes, and at least every 30 s for the clock.
+                await self.store.wait_changed(timeout=30)
+        finally:
+            await self.backend.close()

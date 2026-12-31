@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+{% include "base.css" %}
+header { display: flex; justify-content: space-between; align-items: baseline; height: 44px; padding: 8px 16px 0; border-bottom: 3px solid #000; }
+header .when { font-size: 24px; font-weight: bold; }
+main { display: grid; grid-template-columns: 430px 1fr; height: 344px; }
+section { padding: 12px 16px; }
+.battery { border-right: 3px solid #000; }
+.bar { height: 26px; border: 3px solid #000; margin: 8px 0 10px; }
+.bar div { height: 100%; background: #555; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; }
+.solar { border-bottom: 3px solid #000; height: 172px; }
+.alternator.inactive .mid { font-size: 24px; }
+footer { display: grid; grid-template-columns: 1.3fr 1fr 1fr; height: 92px; border-top: 3px solid #000; }
+footer section { padding: 6px 16px; font-size: 18px; }
+footer section + section { border-left: 3px solid #000; }
+footer .sources .small { font-size: 14px; }
+footer .stale-note { font-size: 13px; padding: 1px 4px; }
+</style>
+</head>
+<body>
+<header>
+  <span class="when">{{ date_text }} · {{ time_text }}</span>
+  <span><span class="badge opt">{{ mock_text }}</span> <span class="small">{{ updated_text }}</span></span>
+</header>
+
+<main>
+  <section class="battery {{ battery.class }}">
+    <div class="label">Battery</div>
+    <div class="big value">{{ battery.soc_text }}</div>
+    <div class="bar"><div style="width: {{ battery.soc_pct }}%"></div></div>
+    <div class="grid2 value">
+      <span>{{ battery.voltage_text }}</span><span>{{ battery.current_text }}</span>
+      <span>{{ battery.power_text }}</span><span>{{ battery.flow_text }}</span>
+      <span>{{ battery.consumed_text }}</span><span class="opt">{{ battery.time_remaining_text }}</span>
+      <span class="opt">{{ battery.starter_text }}</span><span class="opt">{{ battery.alarm_text }}</span>
+    </div>
+    <div class="stale-note opt">{{ battery.stale_text }}</div>
+  </section>
+
+  <div>
+    <section class="solar {{ solar.class }}">
+      <div class="label">Solar</div>
+      <div class="mid value">{{ solar.power_text }}</div>
+      <div class="value">{{ solar.yield_today_text }}</div>
+      <div class="value">{{ solar.charge_state_text }} · {{ solar.current_text }}</div>
+      <div class="opt">{{ solar.error_text }}</div>
+      <div class="stale-note opt">{{ solar.stale_text }}</div>
+    </section>
+    <section class="alternator {{ alternator.class }}">
+      <div class="label">Alternator (estimate)</div>
+      <div class="mid">{{ alternator.power_text }}</div>
+      <div class="opt">{{ alternator.reason_text }}</div>
+      <div class="small">{{ alternator.note_text }}</div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <section class="{{ van.gps_class }}">
+    <div class="label">Van · {{ van.fix_text }}</div>
+    <div class="value">{{ van.position_text }}</div>
+    <div class="small value">{{ van.altitude_text }}</div>
+    <div class="stale-note opt">{{ van.gps_stale_text }}</div>
+  </section>
+  <section class="{{ van.stream_class }}">
+    <div class="label">Livestream</div>
+    <div class="value">{{ van.camera_text }}</div>
+    <div class="value">{{ van.tunnel_text }}</div>
+    <div class="stale-note opt">{{ van.stream_stale_text }}</div>
+  </section>
+  <section class="sources">
+    <div class="label">Sources</div>
+    <div class="small">Battery {{ battery.status_text }} · Solar {{ solar.status_text }}</div>
+    <div class="small">GPS {{ van.gps_status_text }} · Stream {{ van.stream_status_text }}</div>
+  </section>
+</footer>
+</body>
+</html>

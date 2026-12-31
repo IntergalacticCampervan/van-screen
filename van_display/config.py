@@ -1,0 +1,68 @@
+"""Settings, read from environment variables (prefix VD_) and .env."""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Literal, Optional
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_prefix="VD_", extra="ignore")
+
+    mode: Literal["mock", "live"] = "mock"
+    mock_scenario: Literal["auto", "day", "night", "driving", "low", "failing"] = "auto"
+
+    host: str = "0.0.0.0"
+    port: int = 8090
+    timezone: str = ""
+
+    # Victron Instant Readout
+    shunt_mac: str = ""
+    shunt_key: str = ""
+    mppt_mac: str = ""
+    mppt_key: str = ""
+
+    # Mount Zoom, local HTTP only
+    gps_url: str = "http://127.0.0.1:5000/gps/location"
+    gps_poll_s: float = 30
+    camera_url: str = "http://127.0.0.1:8080/?action=snapshot"
+    tunnel_ready_url: str = "http://127.0.0.1:20241/ready"
+    stream_poll_s: float = 60
+
+    # A source is stale when its newest reading is older than this
+    victron_stale_s: float = 60
+    gps_stale_s: float = 120
+    stream_stale_s: float = 180
+
+    # Alternator estimate
+    engine_running_v: float = 13.2
+    alt_min_current_a: float = 0.5
+    alt_max_skew_s: float = 10
+
+    # Rendering
+    render: bool = True
+    renderer: Literal["playwright", "cli"] = "playwright"
+    chromium_path: str = ""
+    render_min_interval_s: float = 60
+    output_dir: Path = Path("var/screens")
+
+    def victron_devices(self) -> dict[str, tuple[str, str]]:
+        """MAC -> (source name, key) for each configured Victron device."""
+        devices = {}
+        if self.shunt_mac and self.shunt_key:
+            devices[self.shunt_mac] = ("shunt", self.shunt_key)
+        if self.mppt_mac and self.mppt_key:
+            devices[self.mppt_mac] = ("mppt", self.mppt_key)
+        return devices
+
+    def stale_after(self) -> dict[str, float]:
+        return {
+            "shunt": self.victron_stale_s,
+            "mppt": self.victron_stale_s,
+            "gps": self.gps_stale_s,
+            "stream": self.stream_stale_s,
+        }
+
+    def chromium_executable(self) -> Optional[str]:
+        return self.chromium_path or None

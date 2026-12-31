@@ -1,0 +1,202 @@
+"""State snapshot -> flat, pre-formatted fields for templates.
+
+Templates contain no logic. Every value here is a ready-to-print string (or a number
+only where CSS needs one, like a bar width). Rules applied here, so designers never have
+to:
+- missing values print as "—"
+- estimates carry their qualifier in the text ("at least 180 W", "est. 20 h left")
+- stale or waiting sources get ``*_class = "stale"`` and a ``*_stale_text`` saying how old
+  the data is; fresh sources get empty strings (hide empty elements with ``:empty``)
+
+Every field is documented in docs/FIELDS.md. Keep the two in step:
+tests/test_view.py checks they match.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timezone, tzinfo
+from typing import Any, Optional
+from zoneinfo import ZoneInfo
+
+DASH = "—"
+MINUS = "\u2212"
+
+CHARGE_STATES = {
+    "off": "Off",
+    "low_power": "Low power",
+    "fault": "Fault",
+    "bulk": "Bulk",
+    "absorption": "Absorption",
+    "float": "Float",
+    "storage": "Storage",
+    "equalize_manual": "Equalise",
+    "starting_up": "Starting",
+    "repeated_absorption": "Absorption",
+    "recondition": "Recondition",
+    "battery_safe": "Battery safe",
+    "active": "Active",
+}
+
+ALT_REASONS = {
+    "no_shunt": "No battery data",
+    "no_mppt": "No solar data",
+    "shunt_stale": "Battery data stale",
+    "mppt_stale": "Solar data stale",
+    "readings_apart": "Waiting for readings",
+    "engine_off": "Engine off",
+    "not_charging": "Not charging",
+}
+
+
+def _tz(name: str) -> Optional[tzinfo]:
+    return ZoneInfo(name) if name else None
+
+
+def _local(iso_time: Optional[str], tz: Optional[tzinfo]) -> Optional[datetime]:
+    if not iso_time:
+        return None
+    t = datetime.fromisoformat(iso_time)
+    return t.astimezone(tz) if tz else t.astimezone()
+
+
+def _num(value: Optional[float], fmt: str, unit: str = "", signed: bool = False) -> str:
+    if value is None:
+        return DASH
+    text = format(abs(value) if signed else value, fmt)
+    if signed and value < 0 and float(text) != 0:
+        text = MINUS + text
+    elif signed and value > 0 and float(text) != 0:
+        text = "+" + text
+    return f"{text} {unit}".strip() if unit else text
+
+
+def _duration(minutes: Optional[int]) -> str:
+    if minutes is None:
+        return DASH
+    days, rem = divmod(int(minutes), 1440)
+    hours, mins = divmod(rem, 60)
+    if days:
+        return f"{days} d {hours} h"
+    if hours:
+        return f"{hours} h {mins:02d} m"
+    return f"{mins} m"
+
+
+def _ago(age_s: Optional[float]) -> str:
+    if age_s is None:
+        return ""
+    if age_s < 90:
+        return f"{int(age_s)} s"
+    if age_s < 5400:
+        return f"{round(age_s / 60)} min"
+    if age_s < 172800:
+        return f"{round(age_s / 3600)} h"
+    return f"{round(age_s / 86400)} d"
+
+
+def _source_flags(source: dict[str, Any], tz: Optional[tzinfo]) -> tuple[str, str, str]:
+    """-> (css class, stale text, status text) for one source."""
+    status = source["status"]
+    if status == "ok":
+        return "", "", "OK"
+    if status == "disabled":
+        return "disabled", "Not set up", "off"
+    if status == "waiting":
+        return "stale", "No data yet", "waiting"
+    seen = _local(source["updated_at"], tz)
+    when = seen.strftime("%H:%M") if seen else "?"
+    return "stale", f"Data from {when} ({_ago(source['age_s'])} old)", "stale"
+
+
+def home(snapshot: dict[str, Any], *, timezone_name: str = "") -> dict[str, Any]:
+    tz = _tz(timezone_name)
+    src = snapshot["sources"]
+    shunt = src["shunt"]["data"] or {}
+    mppt = src["mppt"]["data"] or {}
+    gps = src["gps"]["data"] or {}
+    stream = src["stream"]["data"] or {}
+    alt = snapshot["estimates"]["alternator"]
+    generated = _local(snapshot["generated_at"], tz) or datetime.now(timezone.utc)
+
+    bat_class, bat_stale, bat_status = _source_flags(src["shunt"], tz)
+    sol_class, sol_stale, sol_status = _source_flags(src["mppt"], tz)
+    gps_class, gps_stale, gps_status = _source_flags(src["gps"], tz)
+    str_class, str_stale, str_status = _source_flags(src["stream"], tz)
+
+    current = shunt.get("current_a")
+    if current is None:
+        flow = DASH
+    elif current > 0.3:
+        flow = "Charging"
+    elif current < -0.3:
+        flow = "Discharging"
+    else:
+        flow = "Idle"
+
+    remaining = shunt.get("time_remaining_min")
+    aux = shunt.get("aux") or {}
+    starter = aux.get("value") if aux.get("mode") == "starter_voltage" else None
+    soc = shunt.get("soc_pct")
+
+    if gps.get("fix"):
+        position = f"{gps['lat']:.4f}, {gps['lon']:.4f}"
+        fix = "GPS fix"
+    elif src["gps"]["status"] in ("ok", "stale"):
+        position, fix = DASH, "No GPS fix"
+    else:
+        position, fix = DASH, "GPS unavailable"
+
+    tunnel = stream.get("tunnel_connected")
+    return {
+        "date_text": generated.strftime("%a %-d %b"),
+        "time_text": generated.strftime("%H:%M"),
+        "updated_text": f"Updated {generated.strftime('%H:%M')}",
+        "mock_text": "MOCK DATA" if snapshot["mode"] == "mock" else "",
+        "battery": {
+            "soc_text": f"{soc:.0f}%" if soc is not None else DASH,
+            "soc_pct": int(round(soc)) if soc is not None else 0,
+            "voltage_text": _num(shunt.get("voltage_v"), ".2f", "V"),
+            "current_text": _num(current, ".1f", "A", signed=True),
+            "power_text": _num(shunt.get("power_w"), ".0f", "W", signed=True),
+            "flow_text": flow,
+            "consumed_text": f"{_num(shunt.get('consumed_ah'), '.1f', 'Ah')} used" if shunt.get("consumed_ah") is not None else DASH,
+            "time_remaining_text": f"est. {_duration(remaining)} left" if remaining is not None else "",
+            "starter_text": f"Starter {_num(starter, '.2f', 'V')}" if starter is not None else "",
+            "alarm_text": (shunt.get("alarm") or "").replace("_", " ").capitalize(),
+            "class": bat_class,
+            "stale_text": bat_stale,
+            "status_text": bat_status,
+        },
+        "solar": {
+            "power_text": _num(mppt.get("pv_power_w"), ".0f", "W"),
+            "current_text": _num(mppt.get("battery_current_a"), ".1f", "A"),
+            "yield_today_text": f"{_num(mppt.get('yield_today_kwh'), '.2f', 'kWh')} today" if mppt.get("yield_today_kwh") is not None else DASH,
+            "charge_state_text": CHARGE_STATES.get(mppt.get("charge_state") or "", DASH),
+            "error_text": (mppt.get("error") or "").replace("_", " ").capitalize(),
+            "class": sol_class,
+            "stale_text": sol_stale,
+            "status_text": sol_status,
+        },
+        "alternator": {
+            "power_text": f"at least {alt['power_w']} W" if alt["available"] and alt["power_w"] is not None else DASH,
+            "current_text": f"at least {alt['current_a']:.1f} A" if alt["available"] else DASH,
+            "reason_text": "" if alt["available"] else ALT_REASONS.get(alt["reason"], ""),
+            "note_text": "Estimate: van loads hide some charging",
+            "class": "" if alt["available"] else "inactive",
+        },
+        "van": {
+            "position_text": position,
+            "altitude_text": _num(gps.get("alt_m"), ".0f", "m") if gps.get("fix") else DASH,
+            "fix_text": fix,
+            "gps_class": gps_class,
+            "gps_stale_text": gps_stale,
+            "gps_status_text": gps_status,
+            "camera_text": DASH if not stream else ("Camera on" if stream.get("camera_up") else "Camera off"),
+            "tunnel_text": DASH if not stream else ("Stream online" if tunnel else "Stream offline" if tunnel is False else "Stream unknown"),
+            "stream_class": str_class,
+            "stream_stale_text": str_stale,
+            "stream_status_text": str_status,
+        },
+    }
+
+
+SCREENS = {"home": home}

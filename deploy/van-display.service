@@ -1,0 +1,37 @@
+[Unit]
+Description=van-display (van data for the e-ink screen)
+Documentation=file:///opt/van-display/README.md
+After=network-online.target bluetooth.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=vandisplay
+Group=vandisplay
+SupplementaryGroups=bluetooth
+WorkingDirectory=/opt/van-display
+EnvironmentFile=/opt/van-display/.env
+Environment=HOME=/opt/van-display/var/home
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/van-display/.venv/bin/python -m van_display
+Restart=always
+RestartSec=10
+
+# Stay out of the way of GPS logging and the livestream.
+Nice=10
+CPUQuota=50%
+MemoryHigh=350M
+MemoryMax=500M
+IOSchedulingClass=idle
+# If the Pi runs out of memory, the kernel should kill this service first.
+OOMScoreAdjust=500
+
+# Hardening: read-only system, no home directories, writes only to var/.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/opt/van-display/var
+
+[Install]
+WantedBy=multi-user.target

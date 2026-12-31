@@ -1,0 +1,138 @@
+"""HTTP API.
+
+GET /api/state               all data, with a timestamp and stale flag per source
+GET /api/screens             screen names, in button order
+GET /screen/<name>.png       latest finished 4-grey image (never waits for a render)
+GET /screen/<name>.png?depth=1   the same image, 1-bit dithered, for the E1001
+GET /screen/<name>.html      live HTML of a screen, for designers to preview in a browser
+GET /api/view/<name>         the fields a screen's template receives
+GET /healthz                 liveness, plus renderer status
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+from contextlib import asynccontextmanager
+from email.utils import formatdate
+from typing import Optional
+
+from fastapi import FastAPI, HTTPException, Response
+from fastapi.responses import HTMLResponse
+
+from .collectors.base import supervise
+from .config import Settings
+from .render.renderer import Renderer, render_html
+from .state import StateStore
+
+log = logging.getLogger(__name__)
+
+
+def build_store(settings: Settings) -> StateStore:
+    enabled = {}
+    if settings.mode == "live":
+        enabled = {"shunt": bool(settings.shunt_mac and settings.shunt_key), "mppt": bool(settings.mppt_mac and settings.mppt_key)}
+    return StateStore(
+        settings.stale_after(),
+        enabled=enabled,
+        mode=settings.mode,
+        estimate_config={
+            "engine_running_v": settings.engine_running_v,
+            "min_current_a": settings.alt_min_current_a,
+            "max_skew_s": settings.alt_max_skew_s,
+        },
+    )
+
+
+def collector_tasks(store: StateStore, settings: Settings) -> list[asyncio.Task]:
+    tasks = []
+
+    def start(name, run, sources):
+        tasks.append(asyncio.create_task(supervise(name, run, store, sources), name=name))
+
+    if settings.mode == "mock":
+        from .collectors.mock import run_mock
+
+        start("mock", lambda: run_mock(store, settings.mock_scenario), ["shunt", "mppt", "gps", "stream"])
+        return tasks
+
+    from .collectors.gps import run_gps
+    from .collectors.stream import run_stream
+
+    devices = settings.victron_devices()
+    if devices:
+        from .collectors.victron import run_victron
+
+        start("victron", lambda: run_victron(store, devices), sorted(s for s, _ in devices.values()))
+    else:
+        log.warning("no Victron devices configured (VD_SHUNT_MAC/KEY, VD_MPPT_MAC/KEY)")
+    start("gps", lambda: run_gps(store, settings.gps_url, settings.gps_poll_s), ["gps"])
+    start("stream", lambda: run_stream(store, settings.camera_url, settings.tunnel_ready_url, settings.stream_poll_s), ["stream"])
+    return tasks
+
+
+def create_app(settings: Optional[Settings] = None, *, start_background: bool = True) -> FastAPI:
+    settings = settings or Settings()
+    store = build_store(settings)
+    renderer = Renderer(store, settings)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        tasks: list[asyncio.Task] = []
+        if start_background:
+            tasks = collector_tasks(store, settings)
+            if settings.render:
+                tasks.append(asyncio.create_task(renderer.run(), name="renderer"))
+            else:
+                renderer.load_previous()
+        yield
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+    app = FastAPI(title="van-display", lifespan=lifespan)
+    app.state.store, app.state.renderer, app.state.settings = store, renderer, settings
+
+    def known(name: str) -> None:
+        if name not in renderer.screens:
+            raise HTTPException(404, f"no screen called {name!r}")
+
+    @app.get("/api/state")
+    def state() -> dict:
+        return store.snapshot()
+
+    @app.get("/api/screens")
+    def screens() -> dict:
+        return {"screens": list(renderer.screens)}
+
+    @app.get("/api/view/{name}")
+    def view(name: str) -> dict:
+        known(name)
+        return renderer.fields(name)
+
+    @app.get("/screen/{name}.html", response_class=HTMLResponse)
+    def screen_html(name: str) -> str:
+        known(name)
+        return render_html(name, renderer.fields(name), renderer.env)
+
+    @app.get("/screen/{name}.png")
+    def screen_png(name: str, depth: int = 2) -> Response:
+        known(name)
+        frame = renderer.frames.get(name)
+        if frame is None:
+            raise HTTPException(503, "first render not finished yet", headers={"Retry-After": "15"})
+        return Response(
+            frame.mono if depth == 1 else frame.grey4,
+            media_type="image/png",
+            headers={"Last-Modified": formatdate(frame.rendered_at, usegmt=True), "Cache-Control": "no-cache"},
+        )
+
+    @app.get("/healthz")
+    def healthz() -> dict:
+        return {
+            "ok": True,
+            "mode": settings.mode,
+            "rendered": {name: frame.rendered_at for name, frame in renderer.frames.items()},
+            "render_error": renderer.last_error,
+        }
+
+    return app
