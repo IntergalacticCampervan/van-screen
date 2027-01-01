@@ -291,15 +291,21 @@ def home(snapshot: dict[str, Any], *, timezone_name: str = "") -> dict[str, Any]
     starter = aux.get("value") if aux.get("mode") == "starter_voltage" else None
     soc = shunt.get("soc_pct")
 
-    # DRAW: net current out of the house battery, measured by the shunt (not an estimate).
-    # On shore power the charger covers the van, so the battery's discharge is zero; then
-    # DRAW is the van's own load, worked out as charger + solar - battery, marked "est.".
+    # DRAW: the van's own load. Every measured input (solar, shore) goes either into the
+    # battery or into the van, so: load = inputs - battery current. With nothing coming in
+    # that is just the shunt's discharge, a measurement. With inputs it's worked out from
+    # several devices, so it's "est.". Nothing measures the alternator, so unless the
+    # engine is known to be off (with shunt and solar readings fresh and taken together,
+    # which is what the alternator check's "engine_off" means) DRAW falls back to the
+    # shunt's measured discharge.
     if src["shunt"]["status"] != "ok" or current is None:
         draw = DASH
-    elif (shore_a := _shore_charging_a(src)) is not None and src["mppt"]["status"] == "ok":
-        draw = f"est. {max(0.0, shore_a + (mppt.get('battery_current_a') or 0) - current):.1f} A"
     else:
-        draw = f"{max(0.0, -current):.1f} A"
+        inputs_a = (mppt.get("battery_current_a") or 0) + (_shore_charging_a(src) or 0)
+        if alt["reason"] == "engine_off" and inputs_a > 0.2:
+            draw = f"est. {max(0.0, inputs_a - current):.1f} A"
+        else:
+            draw = f"{max(0.0, -current):.1f} A"
     return {
         "date_text": generated.strftime("%a %-d %b"),
         "time_text": generated.strftime("%H:%M"),

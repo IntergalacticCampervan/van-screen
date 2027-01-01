@@ -70,3 +70,32 @@ def test_bundled_font_is_embedded(store):
     assert '@font-face{font-family:"JetBrains Mono"' in html
     assert "data:font/ttf;base64," in html
     assert "http://" not in html.replace("http://www.w3.org", "")
+
+
+def _draw(store, shunt_a, solar_a, aux=ENGINE_OFF["aux"]):
+    fill(store, shunt={"current_a": shunt_a, "aux": aux}, mppt={"battery_current_a": solar_a})
+    return home(store.snapshot())["load"]["current_text"]
+
+
+def test_draw_is_inputs_minus_battery_current(store):
+    # solar 9.0 A in, battery takes 6.5 A -> the van uses 2.5 A (worked out, so "est.")
+    assert _draw(store, 6.5, 9.0) == "est. 2.5 A"
+    # solar covers part of a bigger load: 3 A from the panels, 2 A from the battery
+    assert _draw(store, -2.0, 3.0) == "est. 5.0 A"
+
+
+def test_draw_with_no_inputs_is_the_measured_discharge(store):
+    assert _draw(store, -2.9, 0.0) == "2.9 A"
+
+
+def test_draw_is_measured_while_the_engine_may_be_charging(store):
+    # the alternator is measured by nothing, so the load can't be separated from it
+    assert _draw(store, 20.0, 9.0, aux={"mode": "starter_voltage", "value": 28.1, "unit": "V"}) == "0.0 A"
+    assert _draw(store, -1.0, 3.0, aux=None) == "1.0 A"  # engine state unknown
+
+
+def test_draw_is_measured_when_solar_is_stale(store, clock):
+    fill(store, shunt={"current_a": -1.0, **ENGINE_OFF})
+    clock.advance(61)
+    store.update("shunt", {**store.sources["shunt"].data})  # shunt fresh again, solar not
+    assert home(store.snapshot())["load"]["current_text"] == "1.0 A"

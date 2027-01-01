@@ -139,8 +139,16 @@ the same). A charger fault shows on Home and wakes the display every 5 minutes.
 
 While it's charging, its current is left out of the alternator estimate, and the battery
 outlook ("at sunrise", "full by") says "On shore power" rather than guessing from solar.
-DRAW then shows the van's own load, since the battery supplies nothing: charger + solar −
-battery current, marked "est." because it's worked out rather than measured.
+Shore counts as one more input in DRAW (see below).
+
+## DRAW: the van's load
+
+Everything coming in (solar, shore) goes either into the house battery or into the van, so
+Home's DRAW is **solar + shore − current into the battery**. With nothing coming in that's
+just the SmartShunt's discharge, a measurement. With an input it's worked out, so it's
+marked "est.". Nothing measures the alternator, so while the engine might be running, or
+the readings are stale or too far apart, DRAW shows only the shunt's measured discharge.
+See `docs/FIELDS.md` (`load.*`).
 
 ## The alternator estimate
 

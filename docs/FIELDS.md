@@ -108,21 +108,24 @@ It's only shown while the starter battery voltage says the engine is charging.
 | `alternator.note_text` | `Estimate: van loads hide some charging` | Not used by the current Home design, which relies on "at least" in the figure |
 | `alternator.class` | `""` / `inactive` | |
 
-### Battery draw: `load.*`
+### Van load: `load.*`
 
-Shown as **DRAW** on the van diagram: the net current flowing **out of** the house
-battery, measured by the SmartShunt. It's a measurement, not an estimate. While solar is
-powering things directly, it shows only what the battery adds, not the whole van load.
+Shown as **DRAW** on the van diagram: what the van itself is using. Every measured input
+(solar from the MPPT, the shore charger when it's charging) goes either into the house
+battery or into the van, so
 
-**On shore power** (the shore charger is fresh and putting out more than 0.2 A, and the
-solar controller is fresh) the battery supplies nothing, so DRAW shows the van's own load
-instead: charger output + solar output − the current into the battery. That is worked
-out, not measured, so it is prefixed `est.`. If the solar controller's data is stale the
-estimate can't be made, and DRAW falls back to the measured `0.0 A`.
+    van load = solar + shore − current into the battery (SmartShunt, + = charging)
+
+With no input (e.g. at night) that is simply the shunt's discharge current: a measurement,
+shown plainly. With an input it is worked out from several devices, so it is prefixed
+`est.`. Nothing measures the alternator (the Orion DC-DC), so DRAW falls back to the
+shunt's measured discharge unless the engine is known to be off (starter battery below
+`VD_ENGINE_RUNNING_V`) and the shunt and solar readings are fresh and taken within 10 s
+of each other. The fallback shows only what the battery adds, not the whole van load.
 
 | Field | Example | Notes |
 |---|---|---|
-| `load.current_text` | `2.9 A` / `0.0 A` / `est. 2.1 A` / `—` | `0.0 A` while charging or idle (the battery supplies nothing); `est. …` on shore power (see above); `—` when the shunt's data is stale or missing. Home's CSS keys on `0.0 A` / `est. 0.0 A` (hollow pipe) and `—` (dashed pipe) |
+| `load.current_text` | `2.9 A` / `est. 5.3 A` / `0.0 A` / `—` | Plain when measured, `est. …` when worked out (see above); `0.0 A` when measured while charging or idle, e.g. with the engine running; `—` when the shunt's data is stale or missing. Home's CSS keys on `0.0 A` / `est. 0.0 A` (hollow pipe) and `—` (dashed pipe) |
 
 ### Shore charger: `shore.*`
 
