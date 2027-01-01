@@ -114,9 +114,15 @@ Shown as **DRAW** on the van diagram: the net current flowing **out of** the hou
 battery, measured by the SmartShunt. It's a measurement, not an estimate. While solar is
 powering things directly, it shows only what the battery adds, not the whole van load.
 
+**On shore power** (the shore charger is fresh and putting out more than 0.2 A, and the
+solar controller is fresh) the battery supplies nothing, so DRAW shows the van's own load
+instead: charger output + solar output − the current into the battery. That is worked
+out, not measured, so it is prefixed `est.`. If the solar controller's data is stale the
+estimate can't be made, and DRAW falls back to the measured `0.0 A`.
+
 | Field | Example | Notes |
 |---|---|---|
-| `load.current_text` | `2.9 A` / `0.0 A` / `—` | `0.0 A` while charging or idle (the battery supplies nothing); `—` when the shunt's data is stale or missing. Home's CSS keys on `0.0 A` (hollow pipe) and `—` (dashed pipe) |
+| `load.current_text` | `2.9 A` / `0.0 A` / `est. 2.1 A` / `—` | `0.0 A` while charging or idle (the battery supplies nothing); `est. …` on shore power (see above); `—` when the shunt's data is stale or missing. Home's CSS keys on `0.0 A` / `est. 0.0 A` (hollow pipe) and `—` (dashed pipe) |
 
 ### Shore charger: `shore.*`
 

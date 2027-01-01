@@ -139,6 +139,8 @@ the same). A charger fault shows on Home and wakes the display every 5 minutes.
 
 While it's charging, its current is left out of the alternator estimate, and the battery
 outlook ("at sunrise", "full by") says "On shore power" rather than guessing from solar.
+DRAW then shows the van's own load, since the battery supplies nothing: charger + solar −
+battery current, marked "est." because it's worked out rather than measured.
 
 ## The alternator estimate
 

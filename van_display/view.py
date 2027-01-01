@@ -254,6 +254,15 @@ def shore_fields(source: Optional[dict[str, Any]], tz: Optional[tzinfo]) -> dict
     }
 
 
+def _shore_charging_a(src: dict[str, Any]) -> Optional[float]:
+    """The shore charger's output when it's fresh and actually charging, else None."""
+    charger = src.get("charger")
+    if charger is None or charger["status"] != "ok" or not charger.get("data"):
+        return None
+    amps = charger["data"].get("output_current_a")
+    return amps if amps is not None and amps > 0.2 else None
+
+
 def home(snapshot: dict[str, Any], *, timezone_name: str = "") -> dict[str, Any]:
     tz = _tz(timezone_name)
     src = snapshot["sources"]
@@ -283,8 +292,12 @@ def home(snapshot: dict[str, Any], *, timezone_name: str = "") -> dict[str, Any]
     soc = shunt.get("soc_pct")
 
     # DRAW: net current out of the house battery, measured by the shunt (not an estimate).
+    # On shore power the charger covers the van, so the battery's discharge is zero; then
+    # DRAW is the van's own load, worked out as charger + solar - battery, marked "est.".
     if src["shunt"]["status"] != "ok" or current is None:
         draw = DASH
+    elif (shore_a := _shore_charging_a(src)) is not None and src["mppt"]["status"] == "ok":
+        draw = f"est. {max(0.0, shore_a + (mppt.get('battery_current_a') or 0) - current):.1f} A"
     else:
         draw = f"{max(0.0, -current):.1f} A"
     return {

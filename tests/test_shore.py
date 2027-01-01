@@ -124,3 +124,27 @@ def test_mock_shore_scenario_charges_and_only_it_has_a_charger():
 def test_fault_text_fits_the_diagram(clock, error):
     store = make_store(clock, {**CHARGING, "error": error})
     assert len(home(store.snapshot(), timezone_name=TZ)["shore"]["state_text"]) <= 12
+
+
+def test_on_shore_draw_is_the_estimated_van_load():
+    clock = Clock(1_800_000_000)
+    # charger 4.0 A + solar 0.6 A, battery gains 2.5 A -> the van uses about 2.1 A
+    store = make_store(clock, {**CHARGING, "output_current_a": 4.0})
+    store.update("shunt", {"current_a": 2.5})
+    store.update("mppt", {"battery_current_a": 0.6})
+    assert home(store.snapshot())["load"]["current_text"] == "est. 2.1 A"
+
+
+@pytest.mark.parametrize("charger", [None, {**CHARGING, "output_current_a": 0.1}])
+def test_draw_stays_measured_without_shore_charging(charger):
+    store = make_store(Clock(1_800_000_000), charger)
+    assert home(store.snapshot())["load"]["current_text"] == "0.0 A"
+
+
+def test_on_shore_draw_is_measured_when_solar_is_unknown():
+    clock = Clock(1_800_000_000)
+    store = make_store(clock)
+    clock.advance(61)  # shunt, mppt and everything else stale; refresh shunt and charger only
+    store.update("shunt", {**store.sources["shunt"].data, "current_a": 2.5})
+    store.update("charger", CHARGING)
+    assert home(store.snapshot())["load"]["current_text"] == "0.0 A"
