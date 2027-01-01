@@ -181,6 +181,11 @@ isn't drawn. The coastline and big lakes (Natural Earth, public domain, in
 `van_display/data/coast.json`) and the nearest towns are drawn for orientation. Offline,
 the last frame shows with its age; after 3 hours the screen says "Radar unavailable".
 
+An arrow shows which way the rain is heading, with an estimated speed. It comes from
+lining up the latest frame's rain with a frame about 30 minutes earlier (the shift that
+overlaps them best). With too little rain, or rain forming and dying in place rather than
+moving, it says so instead of guessing.
+
 ## Alerts
 
 Two screens take over the display while they're active, and it wakes every 5 minutes
@@ -190,7 +195,7 @@ until they clear:
 - **Severe weather:** an orange or red MetService warning (public CAP feed, CC BY 4.0)
   whose area contains the van, from issue to expiry. Watches don't take over. Warnings
   are saved, so offline they still count until they expire. While it's up, each 5-minute
-  wake shows the next of: the warning, the Radar, the Weather forecast, and round again.
+  wake shows the next of: the warning, the Radar, the Weather forecast, Home, and round again.
   The forecast is fetched every 10 minutes instead of 30, and the radar every 5 as always.
 
 The display can't be woken from the Pi, so an alert appears at the display's next wake:
@@ -215,6 +220,11 @@ Only one program can hold a node's USB port, and a node takes one TCP client at 
 time; the phone app connects over Bluetooth, so it isn't affected.
 
 ## Install on the Pi
+
+(The livestream tunnel, cloudflared, is Mount Zoom's. It once gave up at boot before the
+network was ready; `deploy/mount-zoom/cloudflared-retry.conf` is a drop-in that makes it
+retry every 15 s, installed by hand at `/etc/systemd/system/cloudflared.service.d/retry.conf`.
+The install script doesn't touch it.)
 
 The Pi is a Raspberry Pi 4 (2 GB) running Raspberry Pi OS bookworm, and it also runs
 Mount Zoom. van-display only reads Mount Zoom's local HTTP endpoints. It runs as its own

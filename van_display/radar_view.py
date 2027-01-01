@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from functools import lru_cache
 from typing import Any, Optional
 
+from .radar_motion import compass
 from .mapdata import FRAME
 from .places import _load as load_places
 from .radar import RadarCache, RadarView, coast_lines
@@ -93,6 +94,7 @@ def radar_screen(snapshot: dict[str, Any], *, timezone_name: str = "",
         "unavailable_text": "Radar unavailable", "reason_text": "",
         "coast_path": "", "lakes_path": "", "van_x": 0, "van_y": 0,
         "scale_text": "", "scale_path": "", "credit_text": "",
+        "motion_class": "still", "motion_rotate": 0, "motion_text": "",
         **_towns_empty(),
     }
     if not image or age is None or age > UNAVAILABLE_S:
@@ -124,9 +126,32 @@ def radar_screen(snapshot: dict[str, Any], *, timezone_name: str = "",
         "van_x": round(van[0]), "van_y": round(van[1]),
         "scale_text": scale_text, "scale_path": scale_path,
         "credit_text": "Weather data by RainViewer",
+        **_motion(meta.get("motion")),
         **_towns(view, van),
     })
     return {**common(snapshot, tz), "radar": fields, "van": van_fields(snapshot["sources"], tz)}
+
+
+MOTION_TEXT = {
+    "still": "Barely moving",
+    "little_rain": "Too little rain",
+    "unclear": "No clear movement",
+}
+
+
+def _motion(motion: Optional[dict[str, Any]]) -> dict[str, Any]:
+    """The arrow points the way the rain is heading (measured from two radar frames,
+    so it's labelled an estimate)."""
+    if not motion:
+        return {"motion_class": "still", "motion_rotate": 0, "motion_text": ""}
+    if motion.get("status") != "ok":
+        return {"motion_class": "still", "motion_rotate": 0,
+                "motion_text": MOTION_TEXT.get(motion.get("status"), "")}
+    return {
+        "motion_class": "",
+        "motion_rotate": int(motion["bearing_deg"]),
+        "motion_text": f"{compass(motion['bearing_deg'])} · est. {motion['speed_kmh']} km/h",
+    }
 
 
 def _towns_empty() -> dict[str, dict[str, Any]]:

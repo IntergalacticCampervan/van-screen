@@ -274,6 +274,9 @@ message instead (no frame yet, or the last one is over 3 hours old).
 | `radar.scale_text` | `50 km` | |
 | `radar.scale_path` | `M31 364V374H145V364` | Scale bar at that length |
 | `radar.credit_text` | `Weather data by RainViewer` | Required while the radar is shown |
+| `radar.motion_class` | `""` / `still` | `still`: no arrow (barely moving, too little rain, or no clear match); show `motion_text` alone |
+| `radar.motion_rotate` | `90` | Degrees clockwise from north that the rain is heading. Rotate an up-pointing arrow by it |
+| `radar.motion_text` | `E · est. 26 km/h` / `Too little rain` / `No clear movement` / `Barely moving` | An estimate: found by lining up this frame's rain with a frame ~30 min earlier |
 
 ## Meshtastic screen (`mesh.html`)
 

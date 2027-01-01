@@ -21,6 +21,8 @@ text { font-family:"JetBrains Mono","DejaVu Sans Mono",monospace; font-weight:70
 .stale .value { font-style:italic; }
 .agetext { fill:#fff; }
 #radar { image-rendering:pixelated; }
+.moving.still .arrow { display:none; }
+.moving.still .mtext { transform:translateX(-46px); }
 </style>
 </head>
 <body>
@@ -94,13 +96,23 @@ text { font-family:"JetBrains Mono","DejaVu Sans Mono",monospace; font-weight:70
     <path class="line" d="M522 65V400"/>
     <text x="543" y="91" style="font-size:19px">RADAR FRAME</text>
     <text class="value" x="540" y="151" style="font-size:52px">{{ radar.frame_time_text }}</text>
-    <text class="value" x="543" y="195" style="font-size:21px">{{ radar.age_text }}</text>
-    <rect x="544" y="242" width="42" height="27" fill="url(#light)" stroke="#000" stroke-width="2"/>
-    <text x="604" y="264" style="font-size:22px">Light</text>
-    <rect x="544" y="292" width="42" height="27" fill="url(#moderate)" stroke="#000" stroke-width="2"/>
-    <text x="604" y="314" style="font-size:22px">Moderate</text>
-    <rect x="543" y="341" width="44" height="29"/>
-    <text x="604" y="364" style="font-size:22px">Heavy</text>
+    <text class="value" x="543" y="185" style="font-size:21px">{{ radar.age_text }}</text>
+    <!-- Which way the rain is heading: the arrow points that way (north up) -->
+    <g class="moving {{ radar.motion_class }}">
+      <text x="543" y="221" style="font-size:16px">RAIN MOVING</text>
+      <g class="arrow" transform="translate(562 250) rotate({{ radar.motion_rotate }})">
+        <circle r="17" fill="none" stroke="#000" stroke-width="2"/>
+        <path d="M0 12V-4" stroke="#000" stroke-width="3"/>
+        <path d="M0 -13L-7 -3H7Z"/>
+      </g>
+      <text class="value mtext" x="589" y="256" style="font-size:17px">{{ radar.motion_text }}</text>
+    </g>
+    <rect x="544" y="286" width="42" height="24" fill="url(#light)" stroke="#000" stroke-width="2"/>
+    <text x="604" y="305" style="font-size:20px">Light</text>
+    <rect x="544" y="323" width="42" height="24" fill="url(#moderate)" stroke="#000" stroke-width="2"/>
+    <text x="604" y="342" style="font-size:20px">Moderate</text>
+    <rect x="543" y="359" width="44" height="26"/>
+    <text x="604" y="379" style="font-size:20px">Heavy</text>
   </g>
 
   <!-- No radar -->

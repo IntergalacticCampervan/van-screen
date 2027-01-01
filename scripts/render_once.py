@@ -21,7 +21,8 @@ from van_display.collectors.mesh import mock_mesh  # noqa: E402
 from van_display.collectors.mock import START, VanSim, mock_warning  # noqa: E402
 from van_display.collectors.weather import mock_forecast  # noqa: E402
 from van_display.mapdata import RoadCache  # noqa: E402
-from van_display.radar import RadarCache, mock_bands, overlay  # noqa: E402
+from van_display.radar import SCALE, RadarCache, RadarView, mock_bands, overlay  # noqa: E402
+from van_display.radar_motion import track as track_rain  # noqa: E402
 from van_display.outlook import outlook  # noqa: E402
 from van_display.track import TrackStore, seed_mock_drive  # noqa: E402
 from van_display.config import Settings  # noqa: E402
@@ -66,7 +67,10 @@ async def preview(scenario: str) -> None:
     radar = RadarCache(OUT / "tmp" / f"radar-{scenario}")
     renderer.context["radar_image"] = radar
     if scenario != "failing":  # failing: no internet, so no radar
-        meta = {"frame_time": int(clock[0] // 600 * 600), "center": list(START), "fetched_at": clock[0]}
+        view = RadarView(START)
+        motion = track_rain(mock_bands(clock[0] - 1800), mock_bands(clock[0]), 1800, view.m_per_px * SCALE)
+        meta = {"frame_time": int(clock[0] // 600 * 600), "center": list(START), "fetched_at": clock[0],
+                "motion": motion}
         radar.save(overlay(mock_bands(clock[0])), meta)
         store.update("radar", meta)
     else:

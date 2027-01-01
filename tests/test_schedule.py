@@ -52,6 +52,8 @@ def test_alert_takes_over_and_refreshes_often(parked):
     state = DisplayState()
     d = run(parked, state, alert_on=True)
     assert d["screen"] == "alert" and d["sleep_s"] == 300
+    home = run(parked, state, alert_on=True)  # every alert loop ends on Home
+    assert home["screen"] == "home" and home["sleep_s"] == 300
     assert run(parked, state, alert_on=True)["screen"] == "alert"
 
 
@@ -156,8 +158,8 @@ def test_severe_weather_takes_turns_with_its_follow_on_screens(parked):
     }
     state = DisplayState()
     decisions = [decide(parked.snapshot(), shown, state, action="timer", now=NOON, battery_v=4.0,
-                        config=ScheduleConfig()) for _ in range(4)]
-    assert [d["screen"] for d in decisions] == ["severe_weather", "radar", "weather", "severe_weather"]
+                        config=ScheduleConfig()) for _ in range(5)]
+    assert [d["screen"] for d in decisions] == ["severe_weather", "radar", "weather", "home", "severe_weather"]
     assert all(d["sleep_s"] == 300 for d in decisions)
     assert decisions[1]["reason"].startswith("after severe_weather")
 
@@ -171,8 +173,8 @@ def test_unavailable_follow_on_screens_are_skipped(parked):
     }
     state = DisplayState()
     screens_shown = [decide(parked.snapshot(), shown, state, action="timer", now=NOON, battery_v=4.0,
-                            config=ScheduleConfig())["screen"] for _ in range(2)]
-    assert screens_shown == ["severe_weather", "severe_weather"]
+                            config=ScheduleConfig())["screen"] for _ in range(3)]
+    assert screens_shown == ["severe_weather", "home", "severe_weather"]
 
 
 def test_follow_on_screens_can_be_turned_off(parked):
@@ -184,5 +186,5 @@ def test_follow_on_screens_can_be_turned_off(parked):
     state = DisplayState()
     config = ScheduleConfig(alert_follow=False)
     screens_shown = [decide(parked.snapshot(), shown, state, action="timer", now=NOON, battery_v=4.0,
-                            config=config)["screen"] for _ in range(2)]
-    assert screens_shown == ["severe_weather", "severe_weather"]
+                            config=config)["screen"] for _ in range(3)]
+    assert screens_shown == ["severe_weather", "home", "severe_weather"]

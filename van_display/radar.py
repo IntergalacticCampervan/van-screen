@@ -10,6 +10,8 @@ the colours into three bands and draw them as black-and-white patterns (the disp
 - Bands from RainViewer's published colour table ("Universal Blue", the only scheme the
   free API serves): light 15-29 dBZ (~0.5-2.5 mm/h), moderate 30-39, heavy 40+.
   Below 15 dBZ (drizzle, ground clutter) isn't drawn.
+- Which way the rain is moving: this frame against one ~30 min earlier (radar_motion.py),
+  shown as an arrow and an estimated speed.
 - The last frame is kept on disk; offline it's shown with its age, and after 3 hours
   the screen says the radar is unavailable instead.
 
@@ -32,6 +34,7 @@ import httpx
 from PIL import Image, ImageChops, ImageFilter
 
 from .mapdata import FRAME
+from .radar_motion import pick_earlier, track
 from .track import haversine_m
 
 log = logging.getLogger(__name__)
@@ -215,6 +218,21 @@ async def fetch_frame(client: httpx.AsyncClient, host: str, path: str, view: Rad
     return mosaic.crop((left, top, left + math.ceil(WIDTH / SCALE), top + math.ceil(HEIGHT / SCALE)))
 
 
+async def _motion(client: httpx.AsyncClient, index: dict, latest: dict, view: RadarView,
+                  bands: Image.Image) -> dict[str, Any]:
+    """Which way the rain is moving: this frame against one ~30 min earlier, same view.
+    A failure here never costs the radar image."""
+    earlier = pick_earlier(index["radar"]["past"], latest["time"])
+    if earlier is None:
+        return {"status": "unclear"}
+    try:
+        old = await asyncio.to_thread(classify, await fetch_frame(client, index["host"], earlier["path"], view))
+        return await asyncio.to_thread(track, old, bands, latest["time"] - earlier["time"], view.m_per_px * SCALE)
+    except (httpx.HTTPError, ValueError, OSError) as error:
+        log.warning("radar motion: %s", error)
+        return {"status": "unclear"}
+
+
 def _position(store) -> Optional[tuple[float, float]]:
     gps = store.sources.get("gps")
     if gps is not None and gps.data and gps.data.get("fix"):
@@ -239,7 +257,8 @@ async def run_radar(store, cache: RadarCache, poll_s: float = 300) -> None:
                     view = RadarView(position)
                     bands = await asyncio.to_thread(classify, await fetch_frame(client, index["host"], latest["path"], view))
                     png = await asyncio.to_thread(overlay, bands)
-                    meta = {"frame_time": latest["time"], "center": list(position), "fetched_at": time.time()}
+                    meta = {"frame_time": latest["time"], "center": list(position), "fetched_at": time.time(),
+                            "motion": await _motion(client, index, latest, view, bands)}
                     cache.save(png, meta)
                     store.update("radar", meta)
                 else:
@@ -254,7 +273,7 @@ async def run_radar(store, cache: RadarCache, poll_s: float = 300) -> None:
 def mock_bands(now: float) -> Image.Image:
     """Two rain cells drifting east, for mock mode."""
     w, h = math.ceil(WIDTH / SCALE), math.ceil(HEIGHT / SCALE)
-    drift = (now / 60) % 240
+    drift = now / 60  # cells wrap around the frame below, so no jumps
     cells = ((40 + drift * 0.5, 50, 28, 45), (150 + drift * 0.3, 120, 18, 36))  # x, y, radius, peak dBZ
     img = Image.new("L", (w, h), 0)
     px = img.load()
@@ -275,8 +294,11 @@ async def run_radar_mock(store, cache: RadarCache, center: Callable[[], Optional
         if position is not None:
             now = time.time()
             frame_time = int(now // 600 * 600)
-            png = await asyncio.to_thread(overlay, mock_bands(now))
-            meta = {"frame_time": frame_time, "center": list(position), "fetched_at": now}
+            bands = mock_bands(now)
+            png = await asyncio.to_thread(overlay, bands)
+            motion = await asyncio.to_thread(track, mock_bands(now - 1800), bands, 1800,
+                                             RadarView(position).m_per_px * SCALE)
+            meta = {"frame_time": frame_time, "center": list(position), "fetched_at": now, "motion": motion}
             cache.save(png, meta)
             store.update("radar", meta)
         await asyncio.sleep(600 if position else 30)

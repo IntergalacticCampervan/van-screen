@@ -3,7 +3,8 @@
 The display calls ``GET /api/display?action=…&battery=…`` each time it wakes:
 
 - ``timer`` (scheduled wake) or ``boot``: an active alert takes over, taking turns with
-  its follow-on screens (severe weather: then Radar, then Weather). Otherwise Home
+  its follow-on screens (severe weather: then Radar, then Weather), and every loop ends
+  on Home. Otherwise Home
   alternates with the next screen in the rotation, so Home is never more than one wake
   away.
 - ``next`` / ``prev`` (buttons): step through the available screens.
@@ -133,6 +134,8 @@ def decide(
             if config.alert_follow:
                 cycle += [(f, f"after {name}") for f in screens[name].follow
                           if f in available and f not in [c for c, _ in cycle]]
+        if "home" in available:  # every loop ends on the van
+            cycle.append(("home", "alert loop"))
         names = [c for c, _ in cycle]
         nxt = (names.index(state.current) + 1) % len(cycle) if state.current in names else 0
         screen, reason = cycle[nxt]

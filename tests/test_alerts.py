@@ -190,7 +190,7 @@ def test_two_alerts_take_turns(clock):
     store.update("warnings", {"warnings": [{"colour": "Orange", "takeover": True, "expires": future, "event": "rain"}]})
     state, alerts = DisplayState(), Alerts()
     shown = [decide_now(snap(store, alerts), state)["screen"] for _ in range(4)]
-    assert shown == ["low_battery", "severe_weather", "low_battery", "severe_weather"]
+    assert shown == ["low_battery", "severe_weather", "home", "low_battery"]  # no radar/weather source here
 
 
 def test_alert_is_only_offered_once_its_image_exists(clock, tmp_path):
