@@ -11,7 +11,7 @@ The display calls ``GET /api/display?action=…&battery=…`` each time it wakes
 - ``refresh`` (button): the current screen again.
 
 Sleep length follows priority: alert, driving and "watch closely" (battery nearing the
-low alert, or a SmartShunt alarm) 5 min; daytime 15 min; night (22:00 until sunrise)
+low alert, a SmartShunt alarm, or a shore charger fault) 5 min; daytime 15 min; night (22:00 until sunrise)
 45 min. A low display battery doubles every interval (to at most an hour). The Pi can't wake the display, so a change shows at its
 next wake.
 """
@@ -66,8 +66,12 @@ def driving(snapshot: dict[str, Any], engine_running_v: float) -> bool:
 
 def watch_closely(snapshot: dict[str, Any], config: ScheduleConfig) -> Optional[str]:
     """Something may need attention before the next normal wake: the house battery nearing
-    the low alert while discharging, or any SmartShunt alarm (e.g. a low starter battery).
-    The display can't be woken from the Pi, so the only lever is a shorter sleep."""
+    the low alert while discharging, any SmartShunt alarm (e.g. a low starter battery), or
+    a shore charger fault. The display can't be woken from the Pi, so the only lever is a
+    shorter sleep."""
+    charger = snapshot["sources"].get("charger") or {}
+    if charger.get("status") == "ok" and (charger.get("data") or {}).get("error"):
+        return "charger fault"
     shunt = snapshot["sources"].get("shunt") or {}
     data = shunt.get("data") or {}
     if shunt.get("stale") or not data:

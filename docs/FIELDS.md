@@ -118,6 +118,20 @@ powering things directly, it shows only what the battery adds, not the whole van
 |---|---|---|
 | `load.current_text` | `2.9 A` / `0.0 A` / `—` | `0.0 A` while charging or idle (the battery supplies nothing); `—` when the shunt's data is stale or missing. Home's CSS keys on `0.0 A` (hollow pipe) and `—` (dashed pipe) |
 
+### Shore charger: `shore.*`
+
+The Victron Blue Smart charger, drawn as an inlet at the back of the van with its reading
+underneath. The charger runs on mains power, so it only broadcasts while plugged in: not
+hearing from it means **off** (unplugged). A charger out of Bluetooth range looks the
+same, and that can't be told apart.
+
+| Field | Example | Notes |
+|---|---|---|
+| `shore.class` | `""` / `idle` / `off` / `fault` / `disabled` | `""`: charging (solid run into the battery). `idle`: plugged in, not charging (e.g. float at 0 A). `off`: not heard (unplugged). `fault`: the charger reports an error. `disabled`: no charger set up; hide it all |
+| `shore.current_text` | `12.4 A` / `0.0 A` / `off` | Measured output current into the battery; `off` when not heard |
+| `shore.state_text` | `Absorption` / `since 14:32` / `Charger hot` | Charge state; when off, when it was last heard (if since the service started); with a fault, the fault in ≤ 12 characters |
+| `shore.error_text` | `Shore charger: temperature charger` | The full fault, for layouts with room. Empty without a fault |
+
 ### Starlink: `starlink.*`
 
 Read from the dish's local API every 30 s. **The rates are the traffic passing through

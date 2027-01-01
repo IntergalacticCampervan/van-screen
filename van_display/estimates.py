@@ -5,8 +5,8 @@ Alternator charging (via the non-smart Orion DC-DC, which reports nothing):
     alternator current >= shunt battery current - MPPT battery current
 
 The SmartShunt measures the net current into the battery (positive = charging). The MPPT
-reports what solar is putting in. Whatever is left over came from somewhere else, the
-Orion while driving. Van loads draw from the same bus and are hidden inside the shunt's
+reports what solar is putting in, and the shore charger (when it's plugged in) what it's
+putting in. Whatever is left over came from somewhere else, the Orion while driving. Van loads draw from the same bus and are hidden inside the shunt's
 net figure, so the real alternator current is higher: the result is a lower bound and is
 always labelled "at least".
 """
@@ -37,6 +37,7 @@ def alternator_lower_bound(
     engine_running_v: float = DEFAULTS["engine_running_v"],
     min_current_a: float = DEFAULTS["min_current_a"],
     max_skew_s: float = DEFAULTS["max_skew_s"],
+    charger=None,
 ) -> dict[str, Any]:
     """Estimate alternator charging from shunt and MPPT ``SourceState``s.
 
@@ -69,7 +70,11 @@ def alternator_lower_bound(
         if aux["value"] < engine_running_v:
             return _unavailable("engine_off")
 
-    current = battery_a - solar_a
+    # A shore charger that's heard from is putting current in too (silent = unplugged).
+    shore_a = 0.0
+    if charger is not None and charger.data and not charger.is_stale(now):
+        shore_a = charger.data.get("output_current_a") or 0.0
+    current = battery_a - solar_a - shore_a
     if current <= min_current_a:
         return _unavailable("not_charging")
 

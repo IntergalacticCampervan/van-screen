@@ -53,7 +53,7 @@ class VanSim:
             self.soc = 14.0
 
     def hour(self, now: float) -> float:
-        fixed = {"day": 12.5, "night": 23.0, "driving": 12.0, "low": 2.0}
+        fixed = {"day": 12.5, "night": 23.0, "driving": 12.0, "low": 2.0, "shore": 18.5}
         if self.scenario in fixed:
             return fixed[self.scenario]
         t = datetime.fromtimestamp(now)
@@ -62,7 +62,7 @@ class VanSim:
     def driving(self, now: float) -> bool:
         if self.scenario == "driving":
             return True
-        if self.scenario in ("day", "night", "low"):
+        if self.scenario in ("day", "night", "low", "shore"):
             return False
         h = self.hour(now)
         return 9.0 <= h < 9.67 or 15.0 <= h < 16.17
@@ -93,8 +93,11 @@ class VanSim:
         if self.soc > 98:
             solar_a = min(solar_a, 1.5)
         orion_a = 20.0 if driving and self.soc < 99.5 else 0.0
+        # Shore scenario: a 15 A Blue Smart charger, tapering in absorption.
+        shore = self.scenario == "shore"
+        shore_a = (15.0 if self.soc < 95 else 4.0 if self.soc < 99.5 else 0.6) if shore else 0.0
         load = self.load_a(now)
-        net = solar_a + orion_a - load
+        net = solar_a + orion_a + shore_a - load
         if self.soc >= 100 and net > 0:
             net, solar_a = 0.0, max(0.0, load - orion_a)
         self.soc = min(100.0, max(0.0, self.soc + net * dt / 3600 / CAPACITY_AH * 100))
@@ -116,7 +119,7 @@ class VanSim:
             self.lat += step_m * math.cos(math.radians(self.heading)) / 111_320
             self.lon += step_m * math.sin(math.radians(self.heading)) / (111_320 * math.cos(math.radians(self.lat)))
 
-        return {
+        readings = {
             "shunt": {
                 "soc_pct": round(self.soc, 1),
                 "voltage_v": round(volts, 2),
@@ -150,6 +153,13 @@ class VanSim:
                 "obstructed_pct": 1.4, "signal_quality": 0.95, "alerts": [],
             },
         }
+        if shore:  # the charger is silent (runs on mains) in every other scenario
+            readings["charger"] = {
+                "output_voltage_v": round(volts + 0.05, 2), "output_current_a": round(shore_a, 1),
+                "charge_state": "bulk" if self.soc < 95 else "absorption" if self.soc < 99.5 else "float",
+                "error": None, "ac_current_a": round(shore_a * volts / 230 / 0.9, 1), "temperature_c": 31,
+            }
+        return readings
 
 
 async def run_mock(store: StateStore, scenario: str = "auto", track=None) -> None:
@@ -163,6 +173,8 @@ async def run_mock(store: StateStore, scenario: str = "auto", track=None) -> Non
         readings = sim.step(now, TICK_S)
         failing = scenario == "failing" and now - sim.started > 90
         store.update("shunt", readings["shunt"])
+        if "charger" in readings:
+            store.update("charger", readings["charger"])
         if not failing:
             store.update("mppt", readings["mppt"])
         if now - last_slow >= 30:  # GPS and stream are polled slowly, like live mode

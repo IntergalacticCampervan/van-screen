@@ -139,7 +139,8 @@ class StateStore:
             "sources": sources,
             "estimates": {
                 "alternator": estimates.alternator_lower_bound(
-                    self.sources.get("shunt"), self.sources.get("mppt"), now=now, **self.estimate_config
+                    self.sources.get("shunt"), self.sources.get("mppt"), now=now,
+                    charger=self.sources.get("charger"), **self.estimate_config
                 ),
             },
         }

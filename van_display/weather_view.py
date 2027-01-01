@@ -46,7 +46,7 @@ CODES: dict[int, tuple[str, str, str]] = {
 REASONS = {
     "no_battery": "No battery data", "no_position": "No position", "learning": "Learning load",
     "driving": "Engine running", "no_capacity": "Battery size unset", "no_panel_size": "Panel size unset",
-    "no_forecast": "No forecast",
+    "no_forecast": "No forecast", "on_shore": "On shore power",
 }
 
 

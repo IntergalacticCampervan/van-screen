@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_prefix="VD_", extra="ignore")
 
     mode: Literal["mock", "live"] = "mock"
-    mock_scenario: Literal["auto", "day", "night", "driving", "low", "storm", "failing"] = "auto"
+    mock_scenario: Literal["auto", "day", "night", "driving", "low", "storm", "shore", "failing"] = "auto"
 
     host: str = "0.0.0.0"
     port: int = 8090
@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     shunt_key: str = ""
     mppt_mac: str = ""
     mppt_key: str = ""
+    # Shore charger (Victron Blue Smart IP22/IP65/IP67). Silent when unplugged: it runs on mains.
+    charger_mac: str = ""
+    charger_key: str = ""
 
     # Mount Zoom, local HTTP only
     gps_url: str = "http://127.0.0.1:5000/gps/location"
@@ -104,12 +107,15 @@ class Settings(BaseSettings):
             devices[self.shunt_mac] = ("shunt", self.shunt_key)
         if self.mppt_mac and self.mppt_key:
             devices[self.mppt_mac] = ("mppt", self.mppt_key)
+        if self.charger_mac and self.charger_key:
+            devices[self.charger_mac] = ("charger", self.charger_key)
         return devices
 
     def stale_after(self) -> dict[str, float]:
         return {
             "shunt": self.victron_stale_s,
             "mppt": self.victron_stale_s,
+            "charger": self.victron_stale_s,  # unheard = unplugged (or out of range)
             "gps": self.gps_stale_s,
             "stream": self.stream_stale_s,
             "starlink": self.starlink_stale_s,

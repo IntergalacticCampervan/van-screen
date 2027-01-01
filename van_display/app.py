@@ -49,6 +49,7 @@ def build_store(settings: Settings) -> StateStore:
         enabled = {
             "shunt": bool(settings.shunt_mac and settings.shunt_key),
             "mppt": bool(settings.mppt_mac and settings.mppt_key),
+            "charger": bool(settings.charger_mac and settings.charger_key),
             "starlink": bool(settings.starlink_target),
             "weather": settings.weather_enabled,
             "radar": settings.radar_enabled,
@@ -113,7 +114,7 @@ def collector_tasks(store: StateStore, settings: Settings, track: Optional[Track
         from .collectors.mock import run_mock
 
         start("mock", lambda: run_mock(store, settings.mock_scenario, track),
-              ["shunt", "mppt", "gps", "stream", "starlink", "weather", "warnings", "mesh"])
+              ["shunt", "mppt", "charger", "gps", "stream", "starlink", "weather", "warnings", "mesh"])
         return tasks
 
     from .collectors.gps import run_gps
@@ -125,7 +126,7 @@ def collector_tasks(store: StateStore, settings: Settings, track: Optional[Track
 
         start("victron", lambda: run_victron(store, devices), sorted(s for s, _ in devices.values()))
     else:
-        log.warning("no Victron devices configured (VD_SHUNT_MAC/KEY, VD_MPPT_MAC/KEY)")
+        log.warning("no Victron devices configured (VD_SHUNT_MAC/KEY, VD_MPPT_MAC/KEY, VD_CHARGER_MAC/KEY)")
     start("gps", lambda: run_gps(store, settings.gps_url, settings.gps_poll_s, track), ["gps"])
     start("stream", lambda: run_stream(store, settings.camera_url, settings.tunnel_ready_url, settings.stream_poll_s), ["stream"])
     if settings.starlink_target:

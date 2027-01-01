@@ -28,7 +28,7 @@ from van_display.track import TrackStore, seed_mock_drive  # noqa: E402
 from van_display.config import Settings  # noqa: E402
 from van_display.render.renderer import Renderer, render_html  # noqa: E402
 
-SCENARIOS = ["day", "night", "driving", "low", "storm", "failing"]
+SCENARIOS = ["day", "night", "driving", "low", "storm", "shore", "failing"]
 OUT = Path("var/preview")
 
 

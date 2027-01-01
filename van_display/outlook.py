@@ -71,10 +71,18 @@ def daylight_slots(weather: dict[str, Any], now: datetime, sunset: datetime):
         yield slot_start, (min(end, sunset) - slot_start).total_seconds() / 3600, row
 
 
-def van_load_a(shunt: dict[str, Any], mppt: Optional[SourceState], avg_current_a: Optional[float], ts: float) -> float:
-    """The van's own load: what the solar charger sends minus what reaches the battery."""
+def shore_amps(charger: Optional[SourceState], ts: float) -> float:
+    """What the shore charger is putting in now; 0 when it's silent (unplugged)."""
+    if charger is not None and charger.data and not charger.is_stale(ts):
+        return charger.data.get("output_current_a") or 0.0
+    return 0.0
+
+
+def van_load_a(shunt: dict[str, Any], mppt: Optional[SourceState], avg_current_a: Optional[float], ts: float,
+               shore_a: float = 0.0) -> float:
+    """The van's own load: what the chargers send minus what reaches the battery."""
     if mppt is not None and mppt.data and not mppt.is_stale(ts) and shunt.get("current_a") is not None:
-        return max(0.0, (mppt.data.get("battery_current_a") or 0) - shunt["current_a"])
+        return max(0.0, (mppt.data.get("battery_current_a") or 0) + shore_a - shunt["current_a"])
     return max(0.0, -(avg_current_a or 0))
 
 
@@ -90,7 +98,9 @@ class Inputs:
         self.weather = weather.data if weather is not None and weather.data else None
         self.avg_current_a = history.get("avg_current_a")
         self.avg_span_s = history.get("avg_span_s") or 0
-        self.load_a = van_load_a(self.shunt, sources.get("mppt"), self.avg_current_a, ts) if self.shunt else 0.0
+        self.shore_a = shore_amps(sources.get("charger"), ts)
+        self.load_a = van_load_a(self.shunt, sources.get("mppt"), self.avg_current_a, ts, self.shore_a) \
+            if self.shunt else 0.0
         self.sunrise = self.sunset = None
         pos = position(sources)
         if pos is not None:
@@ -157,9 +167,13 @@ def full_by(x: Inputs) -> tuple[Optional[datetime], Optional[str]]:
 
 def outlook(sources: dict[str, SourceState], history: dict[str, Any], now: datetime, settings: Any) -> dict[str, Any]:
     x = Inputs(sources, history, now, settings)
-    soc, soc_reason = soc_at_sunrise(x)
-    # "Full by" looks ahead to the next sunset: today's in daylight, tomorrow's at night.
-    full, full_reason = full_by(x)
+    if x.shore_a > 0.2:
+        # Both estimates assume solar is the only charger: not true on shore power.
+        soc, soc_reason, full, full_reason = None, "on_shore", None, "on_shore"
+    else:
+        soc, soc_reason = soc_at_sunrise(x)
+        # "Full by" looks ahead to the next sunset: today's in daylight, tomorrow's at night.
+        full, full_reason = full_by(x)
     return {
         "sunrise": x.sunrise.isoformat() if x.sunrise else None,
         "sunset": x.sunset.isoformat() if x.sunset else None,

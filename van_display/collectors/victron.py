@@ -1,7 +1,9 @@
-"""Victron SmartShunt and SmartSolar MPPT over Bluetooth Instant Readout.
+"""Victron SmartShunt, SmartSolar MPPT and Blue Smart shore charger over Bluetooth
+Instant Readout.
 
-One BLE scanner hears both devices; each advertisement is decrypted with that device's
-key and written to its own source ("shunt" or "mppt").
+One BLE scanner hears every device; each advertisement is decrypted with that device's
+key and written to its own source ("shunt", "mppt" or "charger"). The charger runs on
+mains power, so it's silent (and its source goes stale) whenever shore power is off.
 """
 from __future__ import annotations
 
@@ -68,15 +70,33 @@ def normalize_mppt(d) -> dict[str, Any]:
     }
 
 
+def normalize_charger(d) -> dict[str, Any]:
+    """AcChargerData -> our schema. Chargers with several outputs: currents are summed,
+    voltage is output 1's (the house battery's)."""
+    currents = [c for c in (d.get_output_current1(), d.get_output_current2(), d.get_output_current3())
+                if c is not None]
+    error = d.get_charger_error()
+    return {
+        "output_voltage_v": d.get_output_voltage1(),
+        "output_current_a": round(sum(currents), 1) if currents else None,
+        "charge_state": _name(d.get_charge_state()),
+        "error": _name(error) if error is not None and error.value else None,
+        "ac_current_a": d.get_ac_current(),
+        "temperature_c": d.get_temperature(),
+    }
+
+
 async def run_victron(store: StateStore, devices: dict[str, tuple[str, str]]) -> None:
     """``devices`` maps MAC address -> (source name, encryption key)."""
-    from victron_ble.devices import BatteryMonitor, SolarCharger
+    from victron_ble.devices import AcCharger, BatteryMonitor, SolarCharger
     from victron_ble.scanner import BaseScanner
 
+    kinds = {"shunt": (BatteryMonitor, normalize_shunt), "mppt": (SolarCharger, normalize_mppt),
+             "charger": (AcCharger, normalize_charger)}
     parsers = {}
     for mac, (source, key) in devices.items():
-        klass = BatteryMonitor if source == "shunt" else SolarCharger
-        parsers[mac.lower()] = (source, klass(key), normalize_shunt if source == "shunt" else normalize_mppt)
+        klass, normalize = kinds[source]
+        parsers[mac.lower()] = (source, klass(key), normalize)
     last_heard = time.monotonic()
     reported_errors: set[str] = set()
 

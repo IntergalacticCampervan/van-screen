@@ -32,6 +32,11 @@ text { font-family:"JetBrains Mono","DejaVu Sans Mono",monospace; font-size:16px
 .soc { font-size:80px; letter-spacing:-4px; }
 .opt:empty, .opt:empty + .back, .opt:empty + .back + .notice, .missing,
 .agebar, .direction, .arrow, .dry, .alt .opt:not(:empty) + .altamps { display:none; }
+.shore.disabled, .shore .faultbar { display:none; }
+.shore.idle .dry, .shore.off .dry, .shore.fault .dry, .shore.fault .faultbar { display:inline; }
+.shore.off .pipe { stroke-width:3; stroke-dasharray:7 5; }
+.shore.off .dry { display:none; }
+.shore.fault .state { fill:#fff; }
 .value:empty + .missing, .stale .agebar,
 [data-flow="Charging"] .up, [data-flow="Discharging"] .down { display:inline; }
 .stale .age, .notice { fill:#fff; }
@@ -79,6 +84,7 @@ text { font-family:"JetBrains Mono","DejaVu Sans Mono",monospace; font-size:16px
   <path id="alt-run" d="M156 278L162 284H419"/>
   <path id="branches" d="M144 145H465 M320 145V190 M320 235L307 248H49"/>
   <path id="load-run" d="M419 266H320V220"/>
+  <path id="shore-run" d="M511 304H470V299"/>
 </defs>
 <rect width="800" height="480" class="white"/>
 <path d="M14 7H123L110 38H14Z"/>
@@ -168,6 +174,20 @@ text { font-family:"JetBrains Mono","DejaVu Sans Mono",monospace; font-size:16px
   <text class="mid" x="94" y="275">ALT</text>
   <text class="mid opt" x="260" y="313" transform="translate(260 0) scale(.78 1) translate(-260 0)">{{ alternator.reason_text }}</text>
   <text class="altamps mid" x="259" y="313">{{ alternator.current_text }}</text>
+</g>
+
+<!-- Shore charger: an inlet on the rear wall, its lead down to the reading, and a run into
+     the battery. Solid while charging; outlined when idle or unplugged ("off"). -->
+<g class="shore {{ shore.class }}" data-amps="{{ shore.current_text }}">
+  <use class="pipe" xlink:href="#shore-run"/><use class="dry" xlink:href="#shore-run"/>
+  <rect class="skin" x="510" y="295" width="11" height="17"/>
+  <path class="w" d="M514 300V307 M518 300V307"/>
+  <path class="w" d="M521 303Q540 303 540 322V336"/>
+  <text x="427" y="349">SHORE</text>
+  <text class="end" x="552" y="349">{{ shore.current_text }}</text>
+  <rect class="faultbar" x="425" y="353" width="129" height="17"/>
+  <text class="state" x="427" y="366" style="font-size:14px">{{ shore.state_text }}</text>
+  <text class="opt" display="none">{{ shore.error_text }}</text>
 </g>
 
 <!-- Rear locker and its external battery readout. -->

@@ -93,6 +93,7 @@ it's gitignored: never commit it. The main settings:
 | `VD_MODE` | `mock` or `live` |
 | `VD_SHUNT_MAC`, `VD_SHUNT_KEY` | SmartShunt Bluetooth address and Instant Readout key |
 | `VD_MPPT_MAC`, `VD_MPPT_KEY` | SmartSolar MPPT, the same way |
+| `VD_CHARGER_MAC`, `VD_CHARGER_KEY` | Shore charger (Victron Blue Smart IP22/IP65/IP67), the same way. It only broadcasts while plugged in |
 | `VD_GPS_URL` | Mount Zoom's local GPS API (default `http://127.0.0.1:5000/gps/location`) |
 | `VD_CAMERA_URL`, `VD_TUNNEL_READY_URL` | Livestream camera, and cloudflared's ready check |
 | `VD_ENGINE_RUNNING_V` | Starter battery voltage at or above which the engine counts as charging. Default 26.5, because our chassis is 24 V (~24.6 V resting, ~28 V charging). Use 13.2 for a 12 V chassis |
@@ -123,9 +124,21 @@ stream status. Images are re-rendered at most every 5 minutes
 2. Set **Instant readout via Bluetooth** to **Enabled**.
 3. Under **Instant readout details**, tap **Show** and copy the MAC address and the
    encryption key into `.env`.
-4. Repeat for the other device.
+4. Repeat for the other devices. The shore charger only shows up in VictronConnect (and
+   only broadcasts) while it's plugged into mains power.
 5. On the SmartShunt, set **Settings › Auxiliary input** to **Starter battery**. The
    alternator estimate relies on it.
+
+## The shore charger
+
+Drawn on Home as an inlet at the back of the van, with its output current and charge
+state underneath: a solid run into the battery while charging, outlined when plugged in
+but idle, dashed and "off" when it isn't heard. It runs on mains power, so when unplugged
+it's silent; that reads as "off", not as a failed sensor (out of Bluetooth range would look
+the same). A charger fault shows on Home and wakes the display every 5 minutes.
+
+While it's charging, its current is left out of the alternator estimate, and the battery
+outlook ("at sunrise", "full by") says "On shore power" rather than guessing from solar.
 
 ## The alternator estimate
 
@@ -289,7 +302,7 @@ The firmware is [firmware/van-display.yaml](firmware/van-display.yaml), for ESPH
 
   | When | Wakes every |
   |---|---|
-  | An alert showing, driving, or the house battery within 5% of the low alert (or a SmartShunt alarm) | 5 min |
+  | An alert showing, driving, the house battery within 5% of the low alert, a SmartShunt alarm, or a shore charger fault | 5 min |
   | Daytime | 15 min |
   | Night: 22:00 until sunrise (`VD_REFRESH_NIGHT_FROM_HOUR`) | 45 min |
 
@@ -361,8 +374,7 @@ tests/
 
 ## Planned
 
-Not built yet:
-- **Shore charger:** a second Victron charger, once its model and key are known.
+Nothing at the moment.
 
 To add a source, write a collector that calls `store.update(name, data)` and register
 its stale threshold in `Settings.stale_after()`. To add a screen, add a view function to

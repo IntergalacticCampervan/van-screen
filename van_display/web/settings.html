@@ -152,7 +152,7 @@ button.icon { padding: 4px 10px; border-color: var(--line); }
 "use strict";
 let state = null;
 const $ = (id) => document.getElementById(id);
-const NAMES = { shunt: "Battery", mppt: "Solar", gps: "GPS", stream: "Livestream", starlink: "Starlink",
+const NAMES = { shunt: "Battery", mppt: "Solar", charger: "Shore charger", gps: "GPS", stream: "Livestream", starlink: "Starlink",
   weather: "Forecast", radar: "Radar", warnings: "Warnings", mesh: "Meshtastic" };
 
 function toast(text, error = false) {
@@ -283,6 +283,11 @@ function renderSources() {
   for (const [name, src] of Object.entries(state.sources)) {
     if (src.status === "disabled") continue;
     const item = document.createElement("div"), dot = document.createElement("span");
+    if (name === "charger" && src.status !== "ok") {  // runs on mains: silent = unplugged
+      item.append(dot, "Shore charger: off");
+      box.append(item);
+      continue;
+    }
     dot.className = "dot " + (src.status === "ok" ? "ok" : src.status === "stale" ? "stale" : "");
     const age = src.status === "stale" && src.age_s != null ? ` (${ago(src.age_s).replace(" ago", " old")})` : "";
     item.append(dot, `${NAMES[name] || name}: ${src.status === "ok" ? "OK" : src.status}${age}`);

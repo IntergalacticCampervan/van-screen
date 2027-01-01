@@ -37,6 +37,7 @@ CHARGE_STATES = {
     "recondition": "Recondition",
     "battery_safe": "Battery safe",
     "active": "Active",
+    "power_supply": "Power supply",
 }
 
 ALT_REASONS = {
@@ -218,6 +219,41 @@ def van_fields(src: dict[str, Any], tz: Optional[tzinfo]) -> dict[str, str]:
     }
 
 
+# Shore charger faults, short enough for the Home diagram (12 characters).
+CHARGER_FAULTS = {
+    "temperature_battery_high": "Battery hot", "temperature_battery_low": "Battery cold",
+    "voltage_high": "Volts high", "high_ripple": "High ripple", "temperature_charger": "Charger hot",
+    "overheated": "Charger hot", "internal_temperature_a": "Charger hot", "internal_temperature_b": "Charger hot",
+    "over_current": "Over current", "short_circuit": "Short", "over_charge": "Over charge",
+    "bulk_time": "Bulk timeout", "fan": "Fan fault", "input_voltage": "Mains volts",
+}
+
+
+def shore_fields(source: Optional[dict[str, Any]], tz: Optional[tzinfo]) -> dict[str, str]:
+    """The Victron shore charger. It runs on mains power, so when it isn't heard from the
+    van is (almost certainly) unplugged: "off", not a failed sensor. It can't be told apart
+    from a charger out of Bluetooth range; docs/FIELDS.md says so."""
+    if source is None or source["status"] == "disabled":
+        return {"class": "disabled", "current_text": "", "state_text": "", "error_text": ""}
+    data = source.get("data") or {}
+    if source["status"] != "ok" or not data:
+        seen = _local(source.get("updated_at"), tz)
+        return {"class": "off", "current_text": "off", "state_text": f"since {seen.strftime('%H:%M')}" if seen else "",
+                "error_text": ""}
+    amps = data.get("output_current_a")
+    error = data.get("error")
+    if error:
+        return {"class": "fault", "current_text": _num(amps, ".1f", "A"),
+                "state_text": CHARGER_FAULTS.get(error, "Fault"),
+                "error_text": "Shore charger: " + error.replace("_", " ")}
+    return {
+        "class": "" if amps is not None and amps > 0.2 else "idle",
+        "current_text": _num(amps, ".1f", "A"),
+        "state_text": CHARGE_STATES.get(data.get("charge_state") or "", DASH),
+        "error_text": "",
+    }
+
+
 def home(snapshot: dict[str, Any], *, timezone_name: str = "") -> dict[str, Any]:
     tz = _tz(timezone_name)
     src = snapshot["sources"]
@@ -291,6 +327,7 @@ def home(snapshot: dict[str, Any], *, timezone_name: str = "") -> dict[str, Any]
         "load": {
             "current_text": draw,
         },
+        "shore": shore_fields(src.get("charger"), tz),
         "starlink": starlink_fields(src.get("starlink"), tz),
         "van": van_fields(src, tz),
     }
