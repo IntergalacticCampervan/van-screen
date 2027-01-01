@@ -259,7 +259,7 @@ message instead (no frame yet, or the last one is over 3 hours old).
 |---|---|---|
 | `radar.class` | `""` / `stale` / `unavailable` | `stale` when the frame is over 30 min old |
 | `radar.image_url` | `data:image/png;base64,…` | The rain overlay, 488×331 px, for `x=16 y=67` with `image-rendering:pixelated`. White under the patterns where it rains, transparent elsewhere. Empty when unavailable |
-| `radar.frame_time_text` | `19:45` | When the radar frame was taken |
+| `radar.frame_time_text` | `19:20` | When the radar picture last changed. For New Zealand that's about hourly: RainViewer repeats the picture in its 10-minute frames between updates |
 | `radar.age_text` | `8 min old` | |
 | `radar.stale_text` | `Radar from 19:15 (45 min old)` | Optional |
 | `radar.unavailable_text` | `Radar unavailable` | Empty while there's a frame |
@@ -276,7 +276,7 @@ message instead (no frame yet, or the last one is over 3 hours old).
 | `radar.credit_text` | `Weather data by RainViewer` | Required while the radar is shown |
 | `radar.motion_class` | `""` / `still` | `still`: no arrow (barely moving, too little rain, or no clear match); show `motion_text` alone |
 | `radar.motion_rotate` | `90` | Degrees clockwise from north that the rain is heading. Rotate an up-pointing arrow by it |
-| `radar.motion_text` | `E · est. 26 km/h` / `Too little rain` / `No clear movement` / `Barely moving` | An estimate: found by lining up this frame's rain with a frame ~30 min earlier |
+| `radar.motion_text` | `E · est. 26 km/h` / `Too little rain` / `No clear movement` / `Barely moving` | An estimate: found by lining up this picture's rain with the one before it (about an hour earlier for New Zealand) |
 
 ## Meshtastic screen (`mesh.html`)
 

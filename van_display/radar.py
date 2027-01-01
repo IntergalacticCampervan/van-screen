@@ -10,7 +10,10 @@ the colours into three bands and draw them as black-and-white patterns (the disp
 - Bands from RainViewer's published colour table ("Universal Blue", the only scheme the
   free API serves): light 15-29 dBZ (~0.5-2.5 mm/h), moderate 30-39, heavy 40+.
   Below 15 dBZ (drizzle, ground clutter) isn't drawn.
-- Which way the rain is moving: this frame against one ~30 min earlier (radar_motion.py),
+- RainViewer lists a frame every 10 minutes, but New Zealand's picture changes only about
+  hourly (the frames between repeat it). The screen shows when the picture last changed,
+  not the newest frame's time, so the rain is never shown as newer than it is.
+- Which way the rain is moving: this picture against the one before it (radar_motion.py),
   shown as an arrow and an estimated speed.
 - The last frame is kept on disk; offline it's shown with its age, and after 3 hours
   the screen says the radar is unavailable instead.
@@ -22,6 +25,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
 import io
 import json
 import logging
@@ -34,7 +38,7 @@ import httpx
 from PIL import Image, ImageChops, ImageFilter
 
 from .mapdata import FRAME
-from .radar_motion import pick_earlier, track
+from .radar_motion import data_times, track
 from .track import haversine_m
 
 log = logging.getLogger(__name__)
@@ -176,6 +180,11 @@ class RadarCache:
             tmp.write_bytes(data)
             tmp.replace(path)
 
+    def save_meta(self, meta: dict[str, Any]) -> None:
+        tmp = self.meta_path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(meta))
+        tmp.replace(self.meta_path)
+
     def meta(self) -> Optional[dict[str, Any]]:
         try:
             return json.loads(self.meta_path.read_text())
@@ -218,16 +227,35 @@ async def fetch_frame(client: httpx.AsyncClient, host: str, path: str, view: Rad
     return mosaic.crop((left, top, left + math.ceil(WIDTH / SCALE), top + math.ceil(HEIGHT / SCALE)))
 
 
-async def _motion(client: httpx.AsyncClient, index: dict, latest: dict, view: RadarView,
-                  bands: Image.Image) -> dict[str, Any]:
-    """Which way the rain is moving: this frame against one ~30 min earlier, same view.
+class FrameHashes:
+    """A hash of each past frame's picture around the van, to see when it really changed.
+    Remembered by path and view, so each frame's tiles are fetched once."""
+
+    def __init__(self):
+        self.known: dict[tuple, str] = {}
+
+    async def get(self, client: httpx.AsyncClient, host: str, frames: list[dict], view: RadarView) -> dict[str, str]:
+        keep = {(f["path"], view.ox, view.oy) for f in frames}
+        self.known = {k: v for k, v in self.known.items() if k in keep}
+        out = {}
+        for f in frames:
+            key = (f["path"], view.ox, view.oy)
+            if key not in self.known:
+                image = await fetch_frame(client, host, f["path"], view)
+                self.known[key] = hashlib.md5(image.tobytes()).hexdigest()
+            out[f["path"]] = self.known[key]
+        return out
+
+
+async def _motion(client: httpx.AsyncClient, host: str, previous: Optional[dict], data_time: int,
+                  view: RadarView, bands: Image.Image) -> dict[str, Any]:
+    """Which way the rain is moving: this picture against the one before it, same view.
     A failure here never costs the radar image."""
-    earlier = pick_earlier(index["radar"]["past"], latest["time"])
-    if earlier is None:
+    if previous is None:
         return {"status": "unclear"}
     try:
-        old = await asyncio.to_thread(classify, await fetch_frame(client, index["host"], earlier["path"], view))
-        return await asyncio.to_thread(track, old, bands, latest["time"] - earlier["time"], view.m_per_px * SCALE)
+        old = await asyncio.to_thread(classify, await fetch_frame(client, host, previous["path"], view))
+        return await asyncio.to_thread(track, old, bands, data_time - previous["time"], view.m_per_px * SCALE)
     except (httpx.HTTPError, ValueError, OSError) as error:
         log.warning("radar motion: %s", error)
         return {"status": "unclear"}
@@ -242,6 +270,7 @@ def _position(store) -> Optional[tuple[float, float]]:
 
 async def run_radar(store, cache: RadarCache, poll_s: float = 300) -> None:
     load_cache(store, cache)
+    hashes = FrameHashes()
     async with httpx.AsyncClient(timeout=30.0, headers={"User-Agent": "van-display"}) as client:
         while True:
             position = _position(store)
@@ -255,11 +284,22 @@ async def run_radar(store, cache: RadarCache, poll_s: float = 300) -> None:
                 moved = old is None or haversine_m(*old["center"], *position) > REFETCH_MOVED_M
                 if moved or old.get("frame_time") != latest["time"]:
                     view = RadarView(position)
-                    bands = await asyncio.to_thread(classify, await fetch_frame(client, index["host"], latest["path"], view))
-                    png = await asyncio.to_thread(overlay, bands)
-                    meta = {"frame_time": latest["time"], "center": list(position), "fetched_at": time.time(),
-                            "motion": await _motion(client, index, latest, view, bands)}
-                    cache.save(png, meta)
+                    frames = index["radar"]["past"]
+                    seen = await hashes.get(client, index["host"], frames, view)
+                    if not moved and old.get("picture") == seen[latest["path"]]:
+                        # A new frame in the index, but the same picture: nothing to redraw.
+                        meta = {**old, "frame_time": latest["time"], "checked_at": time.time()}
+                        cache.save_meta(meta)
+                    else:
+                        when = data_times(frames, seen)
+                        bands = await asyncio.to_thread(
+                            classify, await fetch_frame(client, index["host"], latest["path"], view))
+                        png = await asyncio.to_thread(overlay, bands)
+                        meta = {"frame_time": latest["time"], "data_time": when["data_time"],
+                                "picture": seen[latest["path"]], "center": list(position), "fetched_at": time.time(),
+                                "motion": await _motion(client, index["host"], when["previous"], when["data_time"],
+                                                        view, bands)}
+                        cache.save(png, meta)
                     store.update("radar", meta)
                 else:
                     store.update("radar", {**old, "checked_at": time.time()})

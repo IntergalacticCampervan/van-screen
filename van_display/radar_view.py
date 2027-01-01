@@ -86,7 +86,9 @@ def radar_screen(snapshot: dict[str, Any], *, timezone_name: str = "",
     now = datetime.fromisoformat(snapshot["generated_at"]).timestamp()
     gps = snapshot["sources"]["gps"]["data"] or {}
     image = radar_image.data_uri() if radar_image is not None else ""
-    frame_time = meta.get("frame_time")
+    # When the picture last changed (RainViewer repeats it between updates), not the
+    # newest frame's time: the rain is never shown as newer than it is.
+    frame_time = meta.get("data_time") or meta.get("frame_time")
     age = now - frame_time if frame_time else None
 
     fields: dict[str, Any] = {

@@ -1,4 +1,5 @@
-"""Which way the rain is moving, from two radar frames about 30 minutes apart.
+"""Which way the rain is moving, from the latest radar picture and the one before it.
+(For New Zealand RainViewer's picture changes about hourly, so they're ~an hour apart.)
 
 Finds the shift that best lines up the older frame's rain with the newer one's
 (normalised cross-correlation of the rain bands): coarse over the whole plausible range,
@@ -90,8 +91,21 @@ def compass(bearing: float) -> str:
     return POINTS[round(bearing / 45) % 8]
 
 
-def pick_earlier(frames: list[dict[str, Any]], latest_time: int, span_s: int = 1800) -> Optional[dict[str, Any]]:
-    """From RainViewer's past frames, the one nearest ``span_s`` before the latest
-    (at least 20 minutes before, so the movement is measurable)."""
-    earlier = [f for f in frames if latest_time - f["time"] >= 1200]
-    return min(earlier, key=lambda f: abs(latest_time - span_s - f["time"]), default=None)
+def data_times(frames: list[dict[str, Any]], hashes: dict[str, str]) -> dict[str, Any]:
+    """When the picture actually changed. RainViewer lists a frame every 10 minutes, but
+    for New Zealand the picture changes only about hourly: the frames between repeat it.
+
+    ``frames``: RainViewer's past frames, oldest first; ``hashes``: path -> picture hash.
+    -> {"data_time": when the latest picture first appeared (the start of the window if
+    it never changed in it), "previous": the frame where the picture before it first
+    appeared, or None if that's unknown (it started before the window)}."""
+    seq = [(f, hashes[f["path"]]) for f in frames]
+    i = len(seq) - 1
+    while i > 0 and seq[i - 1][1] == seq[i][1]:
+        i -= 1
+    if i == 0:
+        return {"data_time": seq[0][0]["time"], "previous": None}
+    j = i - 1
+    while j > 0 and seq[j - 1][1] == seq[j][1]:
+        j -= 1
+    return {"data_time": seq[i][0]["time"], "previous": seq[j][0] if j > 0 else None}

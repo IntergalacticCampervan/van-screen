@@ -158,3 +158,73 @@ def test_unavailable_says_why(clock, tmp_path, kwargs, reason):
     r = radar_screen(radar_store(clock, **kwargs).snapshot(), radar_image=RadarCache(tmp_path))["radar"]
     assert r["class"] == "unavailable" and r["unavailable_text"] == "Radar unavailable"
     assert r["reason_text"] == reason
+
+
+class _Stop(Exception):
+    pass
+
+
+def test_collector_dates_the_picture_and_tracks_it_across_repeats(tmp_path, monkeypatch, clock):
+    """RainViewer repeats New Zealand's picture in its 10-minute frames, changing it about
+    hourly. The collector shows when it last changed and tracks movement between the
+    last two different pictures."""
+    import asyncio
+
+    from PIL import ImageDraw
+
+    from van_display import radar as radar_mod
+
+    # Frames 0..12, oldest first: picture "a" until frame 1, "b" from 1, "c" from 7.
+    pictures = ["a"] + ["b"] * 6 + ["c"] * 6
+    frames = [{"time": 1_800_000_000 + 600 * i, "path": f"/v2/radar/f{i}"} for i in range(13)]
+    offset = {"a": 0, "b": 40, "c": 52}  # the cell moves 12 zoom-7 px east from b to c
+
+    def tile(picture):
+        img = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+        x = offset[picture]
+        ImageDraw.Draw(img).ellipse((60 + x, 80, 140 + x, 150), fill=(0x00, 0x55, 0x88, 255))  # 30 dBZ
+        out = io.BytesIO()
+        img.save(out, "PNG")
+        return out.getvalue()
+
+    requests = []
+
+    def handler(request):
+        requests.append(request.url.path)
+        if request.url.path.endswith("weather-maps.json"):
+            return httpx.Response(200, json={"host": "https://tiles.example", "radar": {"past": frames}})
+        i = int(request.url.path.split("/f")[1].split("/")[0])
+        return httpx.Response(200, content=tile(pictures[i]))
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(radar_mod.httpx, "AsyncClient",
+                        lambda **kw: real_client(transport=httpx.MockTransport(handler)))
+
+    snapshots = []
+
+    async def next_poll(_):
+        snapshots.append(cache.meta())
+        if len(snapshots) == 2:
+            raise _Stop
+        # Next poll: a new frame 13 that repeats "c".
+        frames.append({"time": frames[-1]["time"] + 600, "path": "/v2/radar/f13"})
+        pictures.append("c")
+        requests.clear()
+
+    monkeypatch.setattr(radar_mod.asyncio, "sleep", next_poll)
+    store = StateStore({"gps": 120, "radar": 1800}, clock=clock)
+    store.update("gps", {"fix": True, "lat": CENTER[0], "lon": CENTER[1], "alt_m": 700.0})
+    cache = RadarCache(tmp_path / "radar")
+    with pytest.raises(_Stop):
+        asyncio.run(radar_mod.run_radar(store, cache))
+    first, second = snapshots
+    assert first["frame_time"] == frames[12]["time"]
+    assert first["data_time"] == frames[7]["time"]  # when "c" first appeared
+    motion = first["motion"]
+    assert motion["status"] == "ok" and motion["bearing_deg"] == 90 and motion["span_min"] == 60
+
+    # The repeat: only frame 13's tiles are fetched, the picture keeps its time and motion.
+    tiles = [p for p in requests if "/f" in p]
+    assert tiles and all("/f13/" in p for p in tiles)
+    assert second["frame_time"] == frames[13]["time"] and second["data_time"] == frames[7]["time"]
+    assert second["motion"] == motion

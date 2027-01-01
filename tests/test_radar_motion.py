@@ -2,7 +2,7 @@
 import pytest
 from PIL import Image, ImageDraw
 
-from van_display.radar_motion import compass, pick_earlier, track
+from van_display.radar_motion import compass, data_times, track
 from van_display.radar_view import _motion
 
 M_PER_PX = 880.0  # a zoom-7 pixel near 44°S
@@ -46,10 +46,34 @@ def test_unrelated_frames_are_unclear():
     assert track(a, b, 1800, M_PER_PX)["status"] in ("unclear", "little_rain")
 
 
-def test_pick_earlier_prefers_thirty_minutes_back():
-    frames = [{"time": t, "path": f"/{t}"} for t in range(0, 7200 + 1, 600)]
-    assert pick_earlier(frames, 7200)["time"] == 5400
-    assert pick_earlier(frames[-2:], 7200) is None  # only 10 min back: too short
+def frames_with(pictures):
+    """13 frames 10 min apart, oldest first, with the given picture per frame."""
+    frames = [{"time": 1000 + 600 * i, "path": f"/{i}"} for i in range(len(pictures))]
+    return frames, {f["path"]: p for f, p in zip(frames, pictures)}
+
+
+def test_data_times_find_when_the_picture_really_changed():
+    # As seen live: a new picture at frame 1 and at frame 7, repeated in between.
+    frames, hashes = frames_with(["a"] + ["b"] * 6 + ["c"] * 6)
+    when = data_times(frames, hashes)
+    assert when["data_time"] == frames[7]["time"] and when["previous"] == frames[1]
+
+
+def test_data_times_when_the_previous_picture_started_before_the_window():
+    frames, hashes = frames_with(["b"] * 7 + ["c"] * 6)
+    when = data_times(frames, hashes)
+    assert when["data_time"] == frames[7]["time"] and when["previous"] is None
+
+
+def test_data_times_with_no_change_in_the_window():
+    frames, hashes = frames_with(["c"] * 13)
+    assert data_times(frames, hashes) == {"data_time": frames[0]["time"], "previous": None}
+
+
+def test_every_frame_different():
+    frames, hashes = frames_with(list("abcdefghijklm"))
+    when = data_times(frames, hashes)
+    assert when["data_time"] == frames[12]["time"] and when["previous"] == frames[11]
 
 
 def test_view_fields():

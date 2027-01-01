@@ -181,9 +181,13 @@ isn't drawn. The coastline and big lakes (Natural Earth, public domain, in
 `van_display/data/coast.json`) and the nearest towns are drawn for orientation. Offline,
 the last frame shows with its age; after 3 hours the screen says "Radar unavailable".
 
+RainViewer lists a new frame every 10 minutes, but New Zealand's picture only changes
+about hourly; the frames in between repeat it. So the screen gives the time the picture
+last changed, not the newest frame's, and never shows the rain as newer than it is.
+
 An arrow shows which way the rain is heading, with an estimated speed. It comes from
-lining up the latest frame's rain with a frame about 30 minutes earlier (the shift that
-overlaps them best). With too little rain, or rain forming and dying in place rather than
+lining up the latest picture's rain with the picture before it, about an hour earlier
+(the shift that overlaps them best). With too little rain, or rain forming and dying in place rather than
 moving, it says so instead of guessing.
 
 ## Alerts
