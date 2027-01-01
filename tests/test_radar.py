@@ -143,8 +143,10 @@ def test_towns_are_labelled_and_spaced(clock, image):
 
 
 def test_old_frame_is_stale_then_unavailable(clock, image):
-    r = radar_screen(radar_store(clock, now_frame_age_s=45 * 60).snapshot(), radar_image=image)["radar"]
-    assert r["class"] == "stale" and r["stale_text"].endswith("(45 min old)")
+    r = radar_screen(radar_store(clock, now_frame_age_s=60 * 60).snapshot(), radar_image=image)["radar"]
+    assert r["class"] == ""  # an hour-old picture is normal: it changes hourly
+    r = radar_screen(radar_store(clock, now_frame_age_s=100 * 60).snapshot(), radar_image=image)["radar"]
+    assert r["class"] == "stale" and r["stale_text"].endswith("(2 h old)")
     r = radar_screen(radar_store(clock, now_frame_age_s=5 * 3600).snapshot(), radar_image=image)["radar"]
     assert r["class"] == "unavailable" and r["reason_text"] == "Last radar 5 h old" and r["image_url"] == ""
 

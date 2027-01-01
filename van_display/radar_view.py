@@ -17,7 +17,7 @@ from .radar import RadarCache, RadarView, coast_lines
 from .trip_view import scale_bar
 from .view import _ago, _tz, common, van_fields
 
-STALE_S = 1800
+STALE_S = 90 * 60  # New Zealand's picture changes about hourly: stale after a missed update
 UNAVAILABLE_S = 3 * 3600
 TOWNS, TOWN_MIN_POP, TOWN_SPACING_PX = 4, 1000, 90
 CHAR_W = 9.6  # 16px JetBrains Mono

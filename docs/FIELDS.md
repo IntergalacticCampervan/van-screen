@@ -257,11 +257,11 @@ message instead (no frame yet, or the last one is over 3 hours old).
 
 | Field | Example | Notes |
 |---|---|---|
-| `radar.class` | `""` / `stale` / `unavailable` | `stale` when the frame is over 30 min old |
+| `radar.class` | `""` / `stale` / `unavailable` | `stale` when the picture is over 90 min old (it normally changes hourly) |
 | `radar.image_url` | `data:image/png;base64,…` | The rain overlay, 488×331 px, for `x=16 y=67` with `image-rendering:pixelated`. White under the patterns where it rains, transparent elsewhere. Empty when unavailable |
 | `radar.frame_time_text` | `19:20` | When the radar picture last changed. For New Zealand that's about hourly: RainViewer repeats the picture in its 10-minute frames between updates |
 | `radar.age_text` | `8 min old` | |
-| `radar.stale_text` | `Radar from 19:15 (45 min old)` | Optional |
+| `radar.stale_text` | `Radar from 17:20 (2 h old)` | Optional |
 | `radar.unavailable_text` | `Radar unavailable` | Empty while there's a frame |
 | `radar.reason_text` | `No internet` / `Waiting for GPS` / `Waiting for the first frame` / `Last radar 5 h old` | Empty while there's a frame |
 | `radar.coast_path` | `M16 120L40 118…` | Coastline in the frame, as one SVG path (Natural Earth, simplified). Clip to the frame |

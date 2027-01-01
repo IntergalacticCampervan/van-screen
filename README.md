@@ -179,7 +179,8 @@ rain is drawn as patterns: dots for light (15–29 dBZ), hatching for moderate (
 solid for heavy (40+), using RainViewer's published colour table. Drizzle under 15 dBZ
 isn't drawn. The coastline and big lakes (Natural Earth, public domain, in
 `van_display/data/coast.json`) and the nearest towns are drawn for orientation. Offline,
-the last frame shows with its age; after 3 hours the screen says "Radar unavailable".
+the last picture shows with its age (marked stale after 90 minutes, as it normally changes
+hourly); after 3 hours the screen says "Radar unavailable".
 
 RainViewer lists a new frame every 10 minutes, but New Zealand's picture only changes
 about hourly; the frames in between repeat it. So the screen gives the time the picture
